@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 import datetime 
 from sklearn.preprocessing import StandardScaler
+import os
 
 
 class HQ_data():
@@ -13,14 +14,15 @@ class HQ_data():
         self.end = datetime.datetime(2022, 12, 31, 23, 0, 0)
 
         # read electricity demand data
-        data_2019 = pd.read_excel("data\\data_files\\2019-demande-electricite-quebec.xlsx")
-        data_2020 = pd.read_excel("data\\data_files\\2020-demande-electricite-quebec.xlsx")
-        data_2021 = pd.read_excel("data\\data_files\\2021-demande-electricite-quebec.xlsx")
-        data_2022 = pd.read_excel("data\\data_files\\2022-demande-electricite-quebec.xlsx")
+        print(os.getcwd())
+        data_2019 = pd.read_excel("initial_ridge\\data\\data_files\\2019-demande-electricite-quebec.xlsx")
+        data_2020 = pd.read_excel("initial_ridge\\data\\data_files\\2020-demande-electricite-quebec.xlsx")
+        data_2021 = pd.read_excel("initial_ridge\\data\\data_files\\2021-demande-electricite-quebec.xlsx")
+        data_2022 = pd.read_excel("initial_ridge\\data\\data_files\\2022-demande-electricite-quebec.xlsx")
 
         demand_data = pd.concat([data_2019, data_2020, data_2021, data_2022])
         
-        weather_data = pd.read_csv("data\\data_files\\montreal_weather.csv")
+        weather_data = pd.read_csv("initial_ridge\\data\\data_files\\montreal_weather.csv")
 
         self.data = self.create_feature_dataframe(demand_data, weather_data)
 

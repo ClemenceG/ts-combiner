@@ -1,0 +1,6 @@
+patsy
+statsmodels
+pandas
+numpy
+matplotlib
+openpyxl

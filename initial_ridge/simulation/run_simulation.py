@@ -1,5 +1,6 @@
 import sys
-sys.path.insert(0, "C:\\Users\\jerom\\electricity_load_forecasting\\Electricity-load-forecasting\\")
+# sys.path.insert(0, "C:\\Users\\jerom\\electricity_load_forecasting\\Electricity-load-forecasting\\")
+sys.path.insert(0, "C:\\Users\\camgr\\Documents\\elec-model-weighting\\initial_ridge\\")
 
 
 from simulation import Simulation

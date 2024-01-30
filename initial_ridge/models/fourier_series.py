@@ -18,17 +18,20 @@ class Fourier_series:
         # get fourier series features
         ff_week = self.get_fourier_features(5, 7, data.loc[:, "day"])
         ff_24h = self.get_fourier_features(5, 24, data.loc[:, "hour"])
-        fourier_features = pd.concat([ff_week, ff_24h], ignore_index=True, axis=1)
+        
+        columns_names = list(ff_week.columns) + list(ff_24h.columns)
+        # fourier_features = pd.concat([ff_week, ff_24h], ignore_index=True, axis=1)
+        # X = fourier_features
+        X = ff_week
+        X[list(ff_24h)] = ff_24h
+
 
         # add extra predictors
         features = ["scaled_temp", "temp_lag_15", "temp_index_15", 
                     "demand_lag_24", "is_clear", "rel_hum", "scaled_temp_diff_24", "scaled_temp_diff_48"]
-
-        X = fourier_features
         X[features] = data.loc[:, features]
 
         # train model
-
         X_train = pf.fit_transform(X.loc[train_start:train_end, :])
         y_train = data.loc[train_start:train_end, "log_demand"]
 

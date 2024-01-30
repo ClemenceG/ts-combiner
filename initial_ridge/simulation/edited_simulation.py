@@ -1,11 +1,12 @@
 import sys
-sys.path.insert(0, "C:\\Users\\jerom\\electricity_load_forecasting\\Electricity-load-forecasting\\")
+# sys.path.insert(0, ".../")
 
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import datetime
-from data.get_data import HQ_data
+# from data.get_data import HQ_data
+from .. import HQ_data
 from models.regression_splines import SplineRegression
 from models.fourier_series import Fourier_series
 from models.arma import ARMA_model
