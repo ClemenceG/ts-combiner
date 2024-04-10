@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Project README
 
 ## Repo Content
@@ -185,3 +186,8 @@ The test predictions are stored in: `logs/final/exp_name.csv`.
 
 ## Potential Source of Error:
 - Shell scripts need to be made executable
+=======
+# Electricity Demand Model Combination
+
+Initial commit built on the work of Jerome Emery
+>>>>>>> 19fc40e29f489789a9c6e1ce90fc6d61c7eefa38
