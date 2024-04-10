@@ -1,0 +1,53 @@
+# final_training_testing.yaml
+
+project_name: Lasso
+
+model:
+  module: sklearn.linear_model  # Example: module where the model class is defined
+  name: Lasso  # Example: model class name
+
+hyperparameters:  # Best hyperparameters obtained from tuning
+  alpha: 1.0
+  # solver: sag
+  # alpha: 0.005
+  # solver: sag
+  random_state: 42
+
+dataset:
+  # train_path: ./data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN/corr_train_data.csv
+  # test_path: ./data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN/corr_test_data.csv
+  train_path: ./data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN/train_data.csv
+  test_path: ./data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN/test_data.csv
+  # train_path: ./data/archive_data/112023_012024_gross_model_data/train_data.csv  # Path to the training dataset
+  # test_path: ./data/archive_data/112023_012024_gross_model_data/test_data.csv  # Path to the testing dataset
+  target_column: BQ  # Name of the target column
+  lag_hours: 0 #24  # Number of lag hours to consider 0 if None
+
+preprocessing:
+#     - StandardScaler  
+  # - MinMaxScaler
+
+cross_validation:
+  cv: 5  # Number of cross-validation folds
+  valid_days: 7
+  scoring: neg_mean_squared_error  # Scoring metric
+
+metrics:
+- neg_mean_squared_error
+- neg_mean_absolute_error
+
+execution:
+  # dynamic: True
+  n_jobs: 2  # Number of CPU cores to use
+  verbose: 2  # Verbosity level
+  random_state: 42
+  log: 1
+  # split: days # days, hours
+
+model_output:
+  path: models/final/  # Directory to save the final trained model
+
+score_output:
+  path: logs/final/  # Directory to save the final scores and metrics
+
+# Add any additional configuration that might be necessary for your final training and testing

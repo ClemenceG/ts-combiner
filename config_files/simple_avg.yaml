@@ -1,0 +1,39 @@
+project_name: Sim_Avg
+
+model:
+  module: models.model  
+  name: SimpleAverage  
+
+hyperparameters: null
+
+dataset:
+#   train_path: ./data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN/corr_train_data.csv
+#   test_path: ./data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN/corr_test_data.csv
+  train_path: ./data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN/train_data.csv
+  test_path: ./data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN/test_data.csv
+  # train_path: ./data/archive_data/112023_012024_gross_model_data/train_data.csv  # Path to the training dataset
+  # test_path: ./data/archive_data/112023_012024_gross_model_data/test_data.csv  # Path to the testing dataset
+  target_column: BQ  # Name of the target column
+  lag_hours: 0  # Number of lag hours to consider 0 if None
+
+preprocessing:
+#     - StandardScaler  
+  # - MinMaxScaler
+
+metrics:
+- neg_mean_squared_error
+- neg_mean_absolute_error
+
+execution:
+  # dynamic: True
+  verbose: 2  # Verbosity level
+  random_state: 42
+  log: 1
+
+model_output:
+  path: models/final/  # Directory to save the final trained model
+
+score_output:
+  path: logs/final/  
+
+# Add any additional configuration that might be necessary for your final training and testing

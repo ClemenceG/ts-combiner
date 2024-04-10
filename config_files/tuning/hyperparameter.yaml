@@ -1,0 +1,49 @@
+# hyperparameters.yaml
+
+project_name: ML Hyperparameter Tuning Project
+
+model:
+  type: RandomForestClassifier  # Specify the model type
+  module: sklearn.ensemble      # Module where the model is located
+
+hyperparameters:
+  n_estimators:
+    - 100
+    - 200
+    - 300
+  max_depth:
+    - 10
+    - 20
+    - 30
+  min_samples_split:
+    - 2
+    - 5
+    - 10
+  min_samples_leaf:
+    - 1
+    - 2
+    - 4
+
+cross_validation:
+  cv: 5  # Number of folds in cross-validation
+  scoring: accuracy  # Scoring metric, e.g., accuracy, f1, precision, recall
+
+dataset:
+  path: data/dataset.csv  # Path to the dataset
+  target_column: target  # Name of the target variable column
+
+# Optionally, include preprocessing steps
+preprocessing:
+  - StandardScaler
+  - PCA:
+      n_components: 0.95  # Explained variance ratio
+
+# Execution settings
+execution:
+  n_jobs: -1  # Number of parallel jobs to run
+  random_state: 42  # Seed for reproducibility
+  verbose: 1  # Level of verbosity
+
+# Save best model
+model_output:
+  path: models/best_model.pkl  # Path to save the best model

@@ -1,0 +1,63 @@
+# hyperparameters.yaml
+
+project_name: Ridge Regression Hyperparameter Tuning
+
+model:
+  name: Ridge  # Specify the model type for Ridge regression
+  module: sklearn.linear_model  # Module where the Ridge model is located
+
+hyperparameters:
+  alpha:
+    - 0
+    - 0.001
+    - 0.005
+    - 0.01
+    - 0.1
+    - 1.0
+    - 10.0
+  # Ridge regression might also benefit from tuning other parameters like 'solver'
+  solver:
+    - auto
+    - svd
+    - cholesky
+    - lsqr
+    - sparse_cg
+    - sag
+    - saga
+
+cross_validation:
+  cv: 5  # Number of folds in cross-validation
+  scoring: neg_root_mean_squared_error  # Example scoring metric for regression
+  valid_days: 7
+
+metrics:
+    - neg_mean_absolute_error
+#     other: 
+#     - r2
+#- neg_root_mean_squared_error
+    
+
+dataset:
+  # test_path: ./data/112023_012024_gross_model_data/test_data.csv  # Path to the dataset  
+  train_path: ./data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN/train_data.csv
+  target_column: BQ  # Name of the target variable column
+  train_size: 0.9
+
+# Preprocessing steps might include scaling for Ridge regression
+preprocessing:
+  - StandardScaler
+
+# Execution settings
+execution:
+  n_jobs: 1  # Number of parallel jobs to run
+  random_state: 42  # Seed for reproducibility
+  verbose: 3  # Level of verbosity
+  log: 1 # if > 1 stored to log
+
+# Save best model
+model_output:
+  path: models/  # Path to save the best Ridge model
+
+score_output:
+  path: logs/
+  

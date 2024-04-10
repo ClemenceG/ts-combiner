@@ -1,6 +1,7 @@
-patsy
-statsmodels
 pandas
-numpy
-matplotlib
-openpyxl
+joblib
+pyyaml
+scikit-learn
+# pytorch
+# torch --index-url https://download.pytorch.org/whl/cu118
+# torchvision
