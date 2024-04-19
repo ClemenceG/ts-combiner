@@ -1,0 +1,140 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+
+
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{amssymb}
+\usepackage{amsmath}
+
+
+
+% \title{Project de pondération de modèles de prévision de la demande}
+\title{Projet de Pondération Dynamique de Prévision de la Demande}
+\author{Clemence Granade}
+\date{March 2024}
+
+\begin{document}
+
+\maketitle
+
+\section{Travail Préliminaire}
+
+\subsection{Définition du Problème}
+Le projet vise à obtenir une prévision de charge unique à partir de la combinaison de plusieurs prévisions de charge, de manière séparé et non interférente. L'objectif est de créer un agrégateur qui combine le vecteur de dimension $N$ des prévisions de charge canoniques pour le temps $t$ en une seule prévision. $N$ est le nombre de modèles canoniques disponibles pour la prévision.
+
+Dans le contexte des données temporelles, la question de changement de distribution est centrale. La fenêtre d'entraînement $(T_0, T_1)$ doit être suffisamment grande pour inclure un nombre suffisant d'échantillons pour limiter le sur-entrainement et la variance du modèle, tout en évitant les changements de distribution du à un écart temporel entre l'entraînement et les données de prévision.
+
+% % The project is dedicated to obtaining a unique load forecast from the combination of multiple predicted load forecasts in a separate and non-interfering manner. Formally, the objective is to build a $1-dimensional$ aggregator that combines the $N-dimensional$ vector of base load forecasts at time $t$ into a single forecast, with $N$ the number of base models available for the forecasting. 
+
+% In the context of temporelle data, the issue of distribution shifts is central. The training window  $(T_0, T_1)$ must be sufficiently large include sufficient number of samples  to limit data overfitting and model variance, a ll the while avoiding distribution shifts due to a temporal gap between training and predicting data.
+% Dans le contexte des données de séries temporelles, le probleme de stationnarité des distributions est centrale. La fenetre d'entrainement $(T_0, T_1)$ doit être suffisament longue pour comprendre un echantillon suffisament grand de $(Y_t, \mathbf{Z}_t)$ pour minimiser la variance de la mesure d'erreur et le surapprentissage, tout en évitant un écart trop grand entre $(T_0, T_1)$ et la période de prévision. 
+
+
+Soit $D_{(0, T)} = \{(Y_t, \textbf{Z}_t)\}_{t=0}^T $ la séquence de variables aléatoires chacune dans $\mathbb{R} \times \mathbb{R}^N$.
+Ici $D_{(0, T)}$ représente l'ensemble de données composé du vrai BQ et des prévisions pour les $N$ fonctions canonique sur une période $[0, T]$.
+Ainsi, $\mathbf{Z}_t = (Z_{1, t}, ..., Z_{N, t})'$ est le vecteur aléatoire des prévisions pour un temps $t$. Chaque $Z_{i, t}$ obtenu à partir d'une fonction canonique $m_i (\mathbf{X}, \theta_i)$ tel que $m_i(., \theta_i)$ est obtenu pour minimiser une fonction de perte sur $D'_{ (T_0', T_1')} = \{(Y_t, \textbf{X}_t)\}_{t=T_0'}^{T_1'}$.
+
+$f(., \alpha)$ est la fonction de $\mathbf{Z
+}_t$ et un ensemble de poids $\alpha$ pour une prévision de charge combinée unique. Les poids optimaux sont obtenus en minimisant une fonction de perte entre $f(\mathbf{Z}_i , \alpha)$ et $Y_i$ (e.g. RMSE, MSE, MAE, variance d'erreur, entropie relative) sur $D_{(T_0, T_1)}$ tel que $T_0, T_1 \in [0 , T]$. De plus, en fonction des hypothèses faites et du $f(., .)$ sélectionné, $\alpha$ peut être variable dans le temps (permettant $\alpha_t \neq \alpha_{t+1}$) et/ou contraint ($\sum \alpha = 1$, $\alpha_i >0 \forall i$).
+
+\subsection{Objectif}
+Les objectifs sont les suivants : étudier les performances et obtenir une fonction optimale pour correspondre à la distribution empirique des échantillons d'entraînement dans $\{Y\}_{t=T_0}^{T_1}$ et généraliser aux échantillons de validation. Nous pouvons considérer ce problème comme minimisant l'erreur empirique attendue :
+\begin{align*}
+    f_{\alpha}(x) = \underset{\alpha}{\text{argmin}} \mathbb{E} \sum L(Y_i, f(\mathbf{Z}_i, \alpha))
+\end{align*}
+Exemples de $L$ : RMSE, MSE, MSE régularisé L2, MSE régularisé L1.
+
+\begin{itemize}
+     % \item Obtenir $f(.,\alpha)$ tel que $\alpha$ ait été obtenu en minimisant une certaine fonction objectif $m$ sur un ensemble de variables aléatoires échantillonnées $(Y_t, \mathbf{Z}_t)$ sur les périodes de formation $[T_0, T_1]$ tel que $T_0=0$ et $T_k = T$ sont valides. Évaluer ses performances sur $[T_0, T_1]$.
+     \item Obtenir $f(., \alpha)$ tel que $\alpha$ minimise une certaine fonction de perte $L$ sur un ensemble de variables aléatoires échantillonnées $(Y_t, \mathbf{Z}_t)$ sur la période d'entrainement $[T_0, T_1]$ tel que $T_1 \neq T$. Évaluer ses performances sur les données de validation (disjointes des données d'entrainement) spécifiées $[T_1, T]$.
+\end{itemize}
+
+\textbf{Évaluer la performance:}
+\begin{enumerate}
+    \item Asymptotiquement cohérent : pour une distribution stationnaire, lorsque le nombre l'échantillons d'entrainement augmente, la moyenne des $\alpha$ devrait se rapprocher des vrais paramètres (i.e. la distribution empirique devrait converger vers la vraie distribution) % converge vers le vrai paramètre si le nombre de points augmente
+     \item Analyse de stabilité: les poids ne devraient varier que légèrement au voisinage de la valeur optimale en fonction de la fonction de perte
+     \item Valoriser une parcimonie plus élevée pour $N$ très grand
+     \item Stabilité pour des variables aléatoires hautement corrélées dans $\mathbf{Z}$ et des échantillons manquants
+\end{enumerate}
+Mesurer empiriquement sur des échantillons de test/validation sélectionné de l'ensemble de données $D_{(T_1, T)}$.
+
+\begin{itemize}
+     \item Performance de validation selon certaines mesure sur $D_{(T_1, T)}$ (Mesure du MSE, RMSE, MAPE, MAE...) attendus; estimer l'espérance de la performance
+     \item Estimater la variance de l'erreur avec les données de validation
+     \item L'effet sur la performances de différents nombres d'echantillons et de tailles de $D_{(T_0,T_1)}$ (certains modèles peuvent être sélectionnés à partir de preuves théoriques)
+     \item Effet sur les performances de validation empirique de l'ajout de $\epsilon$ sur un ensemble restreint de prévisions de charge canoniques
+      \item Stabilité avec des variables aléatoires d'entraînement synthétiques: modèles canoniques parfaitement corrélés, valeurs manquantes
+\end{itemize}
+Mesures de performance : mesures de performance sélectionnées (MAPE, MSE; clarifiant les spécificités de chaque métrique)
+
+\subsection{Remarques et hypothèses}
+Pour obtenir $\alpha$ à partir de $D_{(T_0, T_1)}$ qui permette d'estimer d'estimer la distribution, les hypothèses suivantes sont faites:
+\begin{enumerate}
+    \item Pendant une période définie, la distribution des données est stationnaire.
+    \item Une plus grande distance temporelle entre la période d'entraînement et la période augmente l'écart de distribution.
+    % \item Si $T_{0}' \in [0,T]$ ou $T_{1}' \in [0,T]$ (i.e. que l'ensemble d'entraînement pour les fonctions de prévision de charge canoniques $m_i$ chevauche l'ensemble d'entraînement pour la fonction combiné), alors pour tout $i$ pour $m_i$ $T_0'$ ou $T_1'$ est le même.
+    \item La distribution des erreurs de prévision des modèles canoniques est stationnaire pour les prévisions sur la periode d'entrainement et les prévision sur la periode de validation.
+    \item La variance des erreurs est constitante entre $[T_0, T_1]$ et la période de généralisation/prévision pour chaque $Z_{., i}$.
+    \item Les données (intrants et prévisions) sont periodiques (interjournalière pour les jours en semaine, interjournalière pour les jours de fin de semaine, annuelle, hebdomadaire, saisonnière).
+    \item Pour certaines fonctions de combinaison de modèles (par exemple combinaison linéaire, moyenne simple) les prévisions de charge canoniques sont assumées comme etant non-biaisées. % (soit naturellement, soit après qu'une correction ait été appliquée).
+\end{enumerate}
+
+\textbf{Remarques :}
+Dans ce contexte, nous pouvons supposer une forte corrélation entre les modèles. L’hypothèse générale selon laquelle des pondérations plus élevées placées sur certaines fonctions canoniques $m_i$, sont dues à des performances supérieures de ces fonctions ne tient pas. 
+
+Exemples : 1. Considérons le cas $N=3$, avec $Z_1 = Y + \epsilon$ avec $\epsilon$ très petit et $Z_2$, $Z_3$ avec des erreurs de prévision parfaitement corrélées négativement, supérieures à $\epsilon$. Une combinaison optimale peut ne pas contenir $m_1$ malgré ses performances plus élevées.
+
+% \section{Ensembles de données simulés}
+
+
+
+
+% \textbf{Étapes:}
+% \begin{enumerate}
+%     \item 
+% \end{enumerate}
+% \subsection{Modèles statiques}
+% Ici compétitif
+% En obtenant les poids statiques $\alpha$ à partir de $D_{(0, T_k)}$, les hypothèses suivantes sont faites :
+% \begin{enumerate}
+%      \item Variance des erreurs cohérente dans le temps pour chaque $z_{., i}$
+% \end{enumerate}
+
+% \begin{enumerate}
+%      \item Moyenne simple
+% (Palm et Zellner, 1992)
+% 1. pas besoin d’estimer ; 2. réduit considérablement les biais et la variance en faisant la moyenne des biais dans de nombreux cas ; 3. L'incertitude sur le poids n'a pas besoin d'être prise en compte.
+%      \item Combinaisons linéaires
+%      \item Régression linéaire
+% \end{enumerate}
+\subsection{Modèles dynamiques}
+On définit:
+\begin{itemize}
+    \item $h = T_{prevision} - T_1$: l'écart entre la dernière donnée d'entrainement pour la fonction de combinaison et la donnée prévue.
+    \item $k = T_1 - T_0$ : la periode d'entrainement considérée
+    \item $d$ : fenêtre de periodicité pour les poids dynamiques
+\end{itemize}
+
+L'objectif est d'obtenir des poids $\mathbf{\alpha}_{t_i}\in \mathbb{R}^N$ une N aléatoire de poids optimaux pour les N modèles pour le moment $t_i$ avec $i \in [0,d]$. Les mesures de performances sont définis tel que plus haut avec, éventuelment l'ajout d'une contrainte de stabilité des poids dans le temps.
+% La dimension correspond aux nombres de moments dans la fenêtre de temps $d$. % et l'optimalité est défini plus haut, avec comme mesure supplémentaire de performance la 
+
+% On est contraint par la pondération étant faite 24 heure avec la prévision dans le pire des cas, donc $h=24$.
+
+\subsubsection{Hypothèses supplémentaires}
+\begin{itemize}
+    % \item L'écart $h$ est séléctionné pour conserver la stationnarité de la distribution
+    \item L'écart $k$ permet suffisament de représentation pour minimizer la variance de l'erreur de la prévision.
+\end{itemize}
+
+\subsection{Modèles}
+% \textbf{Bates and Granger - Variance minimization}
+% 1, 2, 3, 5 ?
+% - in Julia
+
+\textbf{Verify Review}
+
+
+% \bibliographystyle{plain}
+% \bibliographie{bib}
+\end{document}
