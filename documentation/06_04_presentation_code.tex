@@ -1,0 +1,253 @@
+\documentclass[10pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage{xeCJK}
+\usepackage{graphicx}
+\usepackage {mathtools}
+\usepackage{amsbsy}
+\usepackage{bm}
+\usepackage{utopia} %font utopia imported
+\usetheme{CambridgeUS}
+% \usetheme
+\usecolortheme{dolphin}
+
+% set colors
+\definecolor{myNewColorA}{RGB}{25,25,112}
+\definecolor{myNewColorB}{RGB}{25,25,112}
+\definecolor{myNewColorC}{RGB}{25,25,112}
+\setbeamercolor*{palette primary}{bg=myNewColorC}
+\setbeamercolor*{palette secondary}{bg=myNewColorB, fg = white}
+\setbeamercolor*{palette tertiary}{bg=myNewColorA, fg = white}
+\setbeamercolor*{titlelike}{fg=myNewColorA}
+\setbeamercolor*{title}{bg=myNewColorA, fg = white}
+\setbeamercolor*{item}{fg=myNewColorA}
+\setbeamercolor*{caption name}{fg=myNewColorA}
+\usefonttheme{professionalfonts}
+\usepackage{natbib}
+\usepackage{hyperref}
+
+\def\blue{\color{blue}}
+\def\red{\color{red}}
+
+\def\it{\textit{}}
+
+%------------------------------------------------------------
+% \titlegraphic{\includegraphics[height=1.5cm]{logo.png}} 
+
+\setbeamerfont{title}{size=\large}
+\setbeamerfont{subtitle}{size=\small}
+\setbeamerfont{author}{size=\small}
+\setbeamerfont{date}{size=\small}
+\setbeamerfont{institute}{size=\small}
+\title[Hydro-Quebec]{Présentation du code v.1}%主标题
+\subtitle{Pondération de Modèle pour la Prévision de la Demande}%%副标题
+\author[Clemence G.]{Clemence Granade}%%作者
+\institute[UdeM/HydroQuebec]{}
+\date[\textcolor{white}{\today} ]
+{\today}
+
+%------------------------------------------------------------
+%This block of commands puts the table of contents at the 
+%beginning of each section and highlights the current section:
+%\AtBeginSection[]
+%{
+%  \begin{frame}
+%    \frametitle{Contents}
+%    \tableofcontents[currentsection]
+%  \end{frame}
+%}
+\AtBeginSection[]{
+  \begin{frame}
+  \vfill
+  \centering
+  \begin{beamercolorbox}[sep=8pt,center,shadow=true,rounded=true]{title}
+    \usebeamerfont{title}\insertsectionhead\par%
+  \end{beamercolorbox}
+  \vfill
+  \end{frame}
+}
+%------------------------------------------------------------
+
+\begin{document}
+
+%The next statement creates the title page.
+\begin{frame}
+    \titlepage
+    \centering
+    \href{https://git.hydro.qc.ca/users/yw5622/repos/elec_model_weighting/browse}{\textcolor{blue}{Lien Gitbucket}}
+\end{frame}
+% \frame{\titlepage}
+% \begin{frame}
+% \frametitle{Contents}
+% \tableofcontents
+% \end{frame}
+
+
+%------------------------------------------------------------
+%------------------------------------------------------------
+\section{Flowchart du Code}
+
+%------------------------------------------------------------
+\begin{frame}{Vision Globale du Code}
+    \begin{center}
+  \includegraphics[scale=.227]{figures/code_structure/pipeline.jpg}
+  \end{center}
+  \textbf{Note:} Distinction entre Julia et Python pour exploiter différentes méthodes d'optimizations/modèlisations \textit{(objectif de converger les 2)}
+\end{frame}
+
+%------------------------------------------------------------
+\begin{frame}{Légende}
+  \centering
+  \includegraphics[scale=.2]{figures/code_structure/legende.jpg}
+\end{frame}
+
+
+%------------------------------------------------------------
+\begin{frame}{Entrainement/Prévision Python - Méthode 1}
+\centering
+\includegraphics[scale=.33]{figures/code_structure/python_pred0.png}
+\caption{Pipeline d'entrainement pour les modèles en Python (différents fichiers entrainement/test)}
+\end{frame}
+
+%------------------------------------------------------------
+\begin{frame}{Entrainement/Prévision Python - Méthode 2}
+\centering
+\includegraphics[scale=.31]{figures/code_structure/python_pred1.png}
+\caption{Pipeline d'entrainement pour les modèles en Python (ratio entrainement/test à spécifier)}
+\end{frame}
+
+\begin{frame}{Entrainement/Prévision Julia}
+\centering
+\includegraphics[scale=.3]{figures/code_structure/julia_pred.png}\\
+\caption{Pipeline d'entrainement pour les modèles en Julia (différents fichiers entrainement/test)}
+\end{frame}
+
+\begin{frame}{Résultats /& Visualisations}
+\begin{columns}[T] % Distribute content across two columns
+  \begin{column}{.5\textwidth}
+  \begin{center}   
+ \includegraphics[scale=.25]{figures/code_structure/visual_section.png}
+  \end{center}
+\end{column}
+\begin{column}{.5\textwidth} 
+    \begin{center}
+    Pipeline de résultats et visualisations
+    \end{center}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% \begin{frame}{Résultats /& Visualisations - Métriques possible, Exemples}
+% \begin{columns}[T] % Distribute content across two columns
+%   \begin{column}{.5\textwidth}
+%   \begin{center}   
+%   {\blue Métriques : }
+%   \begin{itemize}
+%       \item 
+%   \end{itemize}
+%   \end{center}
+% \end{column}
+% \begin{column}{.5\textwidth} 
+%     \begin{center}
+%     {\blue Visualisations Actuelles :}
+%     \begin{itemize}
+%         \item 
+%     \end{itemize}
+%     {\blue Visualisations en dévelopment :}
+%     \begin{itemize}
+%         \item 
+%     \end{itemize}
+%        % \includegraphics[width=0.8\textwidth]{image_name} % Replace with your image filename
+%     \end{center}
+%   \end{column}
+% \end{columns}
+% \end{frame}
+
+
+
+%------------------------------------------------------------
+%------------------------------------------------------------
+\section{Exemples de Données}
+
+%------------------------------------------------------------
+\begin{frame}{Exemple Intrants - Format}  
+\begin{center}   
+ \includegraphics[scale=.39]{figures/code_structure/input_20.png} \\
+    \end{center}
+  \begin{columns}[T] % Distribute content across two columns
+  \begin{column}{.5\textwidth}
+\begin{center}   
+ \includegraphics[scale=.45]{figures/code_structure/input_correl.png}\\
+  \end{center}
+\end{column}
+\begin{column}{.5\textwidth} 
+    \begin{center}
+ \includegraphics[scale=.4]{figures/code_structure/input_3.png}\\
+    \end{center}
+  \end{column}
+\end{columns}
+
+{\small
+\textbf{Note:} \%Y\%m\%d\%H\%M, \%Y-\%m-\%d \%H:\%M or \%Y-\%m-\%d \%H:\%M:\%S sont des formats de date compatibles; des colonnes à ne pas considérer peuvent être spécifiées; le nom de la colonne à prédire peut être spécifiée}
+\end{frame}
+
+
+\begin{frame}{Exemples Sorties Entrainement/Prévision}
+% \begin{columns}[T] % Distribute content across two columns
+%   % \begin{column}{.5\textwidth}
+  \begin{center}   
+ \includegraphics[scale=.5]{figures/code_structure/output_coefs.png} \\
+ \caption{Format de sortie des coéfficients}\\
+ \vspace{9mm}
+%   \end{center}
+% \end{column}
+% \begin{column}{.5\textwidth} 
+%     \begin{center}
+ \includegraphics[scale=.45]{figures/code_structure/output_results.png}\\
+ \caption{Format de sortie des résultats}
+    \end{center}
+%   \end{column}
+% \end{columns}
+% \includegraphics[scale=.33]{figures/code_structure/output_coefs.png}
+\end{frame}
+
+\begin{frame}{Exemples Visualisation }
+% \begin{center}   
+%  \includegraphics[scale=.39]{figures/code_structure/visu_violon.png} \\
+%     \end{center}
+  \begin{columns}[T] % Distribute content across two columns
+  \begin{column}{.5\textwidth}
+\begin{center}   
+ \includegraphics[scale=.45]{figures/code_structure/visu_coefs.png}\\
+ \caption{Tableau 3D des coéfficents pour différents méta-modèles}
+  \end{center}
+\end{column}
+\begin{column}{.5\textwidth} 
+    \begin{center}
+ \includegraphics[scale=.6]{figures/code_structure/visu_violon.png}\\
+ \caption{\textit{En cours de développement:} visualisation de la métrique spécifiée}
+    \end{center}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Exemples Visualisation - Métriques}
+\begin{center}   
+ \includegraphics[scale=.37]{figures/code_structure/visu_results.png} \\
+ \caption{Tableau 3D des résultats pour différents méta-modèles}
+    \end{center}
+    {\small
+\textbf{Note:} Dans les résultats sont inclus les écarts type et les quantiles; tableau peut être organisé par colonne spécifiée; colonnes peuvent être enlevées par mot clef}
+\end{frame}
+
+\begin{frame}
+\centering
+\Huge
+Merci !
+    
+\end{frame}
+
+
+\end{document}
+
+
+

@@ -1,0 +1,457 @@
+\documentclass[10pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage{xeCJK}
+\usepackage{graphicx}
+\usepackage {mathtools}
+\usepackage{amsbsy}
+\usepackage{bm}
+\usepackage{utopia} %font utopia imported
+\usetheme{CambridgeUS}
+% \usetheme
+\usecolortheme{dolphin}
+
+% set colors
+\definecolor{myNewColorA}{RGB}{25,25,112}
+\definecolor{myNewColorB}{RGB}{25,25,112}
+\definecolor{myNewColorC}{RGB}{25,25,112}
+\setbeamercolor*{palette primary}{bg=myNewColorC}
+\setbeamercolor*{palette secondary}{bg=myNewColorB, fg = white}
+\setbeamercolor*{palette tertiary}{bg=myNewColorA, fg = white}
+\setbeamercolor*{titlelike}{fg=myNewColorA}
+\setbeamercolor*{title}{bg=myNewColorA, fg = white}
+\setbeamercolor*{item}{fg=myNewColorA}
+\setbeamercolor*{caption name}{fg=myNewColorA}
+\usefonttheme{professionalfonts}
+\usepackage{natbib}
+\usepackage{hyperref}
+
+\def\blue{\color{blue}}
+\def\red{\color{red}}
+
+\def\it{\textit{}}
+
+%------------------------------------------------------------
+% \titlegraphic{\includegraphics[height=1.5cm]{logo.png}} 
+
+\setbeamerfont{title}{size=\large}
+\setbeamerfont{subtitle}{size=\small}
+\setbeamerfont{author}{size=\small}
+\setbeamerfont{date}{size=\small}
+\setbeamerfont{institute}{size=\small}
+\title[Hydro-Quebec]{Projet de Pondération Dynamique de Modèles de Prévision de la Demande}%主标题
+\subtitle{Équipe de prévision de la demande}%%副标题
+\author[Clemence G.]{Clemence Granade}%%作者
+
+\institute[UdeM/HydroQuebec]{}
+\date[\textcolor{white}{\today} ]
+{\today}
+
+%------------------------------------------------------------
+%This block of commands puts the table of contents at the 
+%beginning of each section and highlights the current section:
+%\AtBeginSection[]
+%{
+%  \begin{frame}
+%    \frametitle{Contents}
+%    \tableofcontents[currentsection]
+%  \end{frame}
+%}
+\AtBeginSection[]{
+  \begin{frame}
+  \vfill
+  \centering
+  \begin{beamercolorbox}[sep=8pt,center,shadow=true,rounded=true]{title}
+    \usebeamerfont{title}\insertsectionhead\par%
+  \end{beamercolorbox}
+  \vfill
+  \end{frame}
+}
+%------------------------------------------------------------
+
+\begin{document}
+
+%The next statement creates the title page.
+\frame{\titlepage}
+\begin{frame}
+\frametitle{Contents}
+\tableofcontents
+\end{frame}
+
+%------------------------------------------------------------
+\section{Définition du Problème}
+%------------------------------------------------------------
+% \subsection{Définition du Problème}
+
+\begin{frame}{Définition du Problème}
+
+
+% $f(., \alpha)$ est la fonction de $\mathbf{Z}_t$ et un ensemble de poids $\alpha$ pour une prévision de charge combinée unique. Les poids optimaux sont obtenus en minimisant une fonction de perte entre $f(\mathbf{Z}_i , \alpha)$ et $Y_i$ (e.g. RMSE, MSE, MAE, variance d'erreur, entropie relative) sur $D_{(T_0, T_1)}$ tel que $T_0, T_1 \in [0 , T]$. De plus, en fonction des hypothèses faites et du $f(., .)$ sélectionné, $\alpha$ peut être variable dans le temps (permettant $\alpha_t \neq \alpha_{t+1}$) et/ou contraint ($\sum \alpha = 1$, $\alpha_i >0 \forall i$).
+
+
+À partir de $ D = \{(Y_t, mathbf{Z}_{t})\}_{t=0}^T$ une séquence de variables aléeatoire, obtenir une fonction et des poids $f(.|\alpha)$ qui combinent un vecteur de dimension $N$, $\mathbf{Z_t} = (Z_{t,1}, ..., Z_{t, N})$ pour obtenir une variable aléatoire $\hat{Y}_t$, une prédiction combinée du BQ.
+
+Obtenir les poids optimaux en minimisant une certaine mesure sur $D_{(T_0, T_1)}$ tel que $T_0, T_1 \in [0 , T]$ et en evaluant sur $D_{(T_1, T)}$.
+
+{\blue Notes:} $\alpha$ peut être variable dans le temps et/ou contraint
+\end{frame}
+
+\begin{frame}{Mesure de Performance}
+\begin{enumerate}
+    \item Asymptotiquement cohérent : pour une distribution stationnaire, lorsque le nombre l'échantillons d'entrainement augmente, la moyenne des $\alpha$ devrait se rapprocher des vrais paramètres (i.e. la distribution empirique devrait converger vers la vraie distribution) % converge vers le vrai paramètre si le nombre de points augmente
+     \item Les poids ne devraient varier que légèrement au voisinage de la valeur optimale en fonction de la fonction de perte
+     \item Valoriser une parcimonie plus élevée pour $N$ très grand
+     \item Stabilité pour des variables aléatoires hautement corrélées dans $\mathbf{Z}$ et des échantillons manquants
+\end{enumerate}
+    
+\end{frame}
+
+
+\begin{frame}{Mesurer la Performance - Comment}
+Mesurer empiriquement sur des échantillons de test/validation sélectionné de l'ensemble de données $D_{(T_1, T)}$.
+\begin{enumerate}
+     \item Performance de validation selon certaines mesure sur $D_{(T_1, T)}$ (Mesure du MSE, RMSE, MAPE, MAE...) attendus; estimer l'espérance de la performance
+     \item Estimater la variance de l'erreur avec les données de validation
+     \item L'effet sur la performances de différents nombres d'echantillons et de tailles de $D_{(T_0,T_1)}$ (certains modèles peuvent être sélectionnés à partir de preuves théoriques)
+     \item Effet sur les performances de validation empirique de l'ajout de $\epsilon$ sur un ensemble restreint de prévisions de charge de base
+      \item Stabilité avec des variables aléatoires d'entraînement synthétiques: modèles de base parfaitement corrélés, \textit{valeurs manquantes}
+\end{enumerate}
+
+%%%%%% NOTE:
+% 1. Performance according to metrics
+% 2. Error Variance
+% 3. Different # d'echantillons, Différentes distances h
+% 4. Effet de petite variation
+% 5. Stabilité: valeur manquante, parfaitement corrélées
+    
+\end{frame}
+
+
+\begin{frame}{Hypothèses}
+Pour obtenir $\alpha$ à partir de $D_{(T_0, T_1)}$ qui permette d'estimer d'estimer la distribution, les hypothèses suivantes sont faites:
+\begin{enumerate}
+    \item Pendant une période définie, la distribution des données est stationnaire.
+    \item Une plus grande distance temporelle entre la période d'entraînement et la période augmente l'écart de distribution
+    \item Si $T_{0}' \in [0,T]$ ou $T_{1}' \in [0,T]$ (i.e. que l'ensemble d'entraînement pour les fonctions de prévision de charge de base $m_i$ chevauche l'ensemble d'entraînement pour la fonction combiné), alors pour tout $i$ pour $m_i$ $T_0'$ ou $T_1'$ est le même.
+    \item La variance des erreurs sont constitante sur $[T_0, T_1]$ et la période de généralisation/prédiction avec pour chaque $Z_{., i}$ (à tester ?)
+    \item Périodicité: interjournalière pour les jours en semaine, interjournalière pour les jours de fin de semaine, annuelle, hebdomadaire, saisonnière
+    \item Pour certaines fonctions de combinaison de modèles (par exemple combinaison linéaire, moyenne simple) : les prévisions de charge de base sont supposées être non-biaisées (soit naturellement, soit après qu'une correction ait été appliquée)
+\end{enumerate}
+    
+\end{frame}
+\begin{frame}{Remarque}
+Dans ce contexte, nous pouvons supposer une forte corrélation entre les modèles. L’hypothèse générale selon laquelle des pondérations plus élevées placées sur certaines fonctions de bases $m_i$, sont dues à des performances supérieures de ces fonctions ne tient pas. 
+
+Exemple : Considérons le cas $N=3$, avec $Z_1 = Y + \epsilon$ avec $\epsilon$ très petit et $Z_2$, $Z_3$ avec des erreurs de prévision parfaitement corrélées négativement, supérieures à $\epsilon$. Une combinaison optimale peut ne pas contenir $m_1$ malgré ses performances plus élevées.
+\end{frame}
+
+
+%------------------------------------------------------------
+\section{Rapport précédents}
+%------------------------------------------------------------
+\subsection{Rapport de pondération - 2016}
+% CHECK: %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% HOW TESTED
+% CONSTRAINTS
+% SAMPLE SIZES
+% ADD FORMULAS
+\begin{frame}{Rapport de pondération - 2016}
+\begin{itemize}
+    \item Étude du poids idéal par heure/mois/an de chaque modèle
+    \item Étude d'une solution de décrochage - présenté par Olivier dernière réunion
+    \item Régression Linéaire	
+    \item Estimer à l'avance de 360h, 720, 1440, terme constant en fn de l'h, poids de pondération en fonction de l'h (ne marche pas)
+\end{itemize}
+\begin{itemize}
+    \item Fréquence élevée (336): Meilleur <10h avant mais "couvert par l'autoregressif"
+
+\end{itemize}
+\end{frame}
+
+%------------------------------------------------------------
+\subsection{Projet de pondération de Jérôme}
+% CHECK: %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% HOW TESTED
+% CONSTRAINTS
+% SAMPLE SIZES
+% ADD FORMULAS
+\begin{frame}{Projet de pondération de Jérôme}
+\begin{itemize}
+    \item Données ouvertes horaire du BQ
+    \item Construction de plusieurs modèles de prédiction de la demande par heure
+\end{itemize}
+\textbf{Objectif:} Estimer des poids optimaux par heure pour modèles implémentés en utilisant Sklearn.
+
+Minimiser MSE $\sum_{t=T_0}^{T_1} (y_i - f(x_i))^2$ par descente par coordonnées
+\begin{itemize}
+    \item OLS: homoscedacité, parfaitement décorrellé
+    \item Ridge Régression
+\end{itemize}
+
+Réentrainenement du modèle sur $D_{[T_0, T_1]}$ puis prédiction pour $\mathbf{Z}_{T_1 + 1}$ 
+\end{frame}
+
+
+
+
+
+%------------------------------------------------------------
+\section{Revue de littérature}
+%------------------------------------------------------------
+\subsection{Forecast combinations: An over 50-year review}
+\begin{frame}{Forecast combinations: An over 50-year review, {X. Wanga, R. Hyndman, F. Li, Y. Kang}}
+
+\begin{columns}[T] % Distribute content across two columns
+  \begin{column}{.5\textwidth}
+  \begin{center}
+      
+  {\blue Point Forecast Combination}
+    \begin{enumerate}
+      \item Combinaison Simple
+      \item Combinaisons Linéaire
+      \item Combinaisons Non-linéaire
+      \item Combinaison par apprentissage
+      \item Quelles données combinées
+    \end{enumerate}
+  \end{center}
+\end{column}
+\begin{column}{.5\textwidth} 
+    \begin{center}
+    \textit{\blue Probabilistic Forecast Combination}
+       % \includegraphics[width=0.8\textwidth]{image_name} % Replace with your image filename
+    \end{center}
+  \end{column}
+\end{columns}
+\end{frame}
+
+
+\begin{frame}{Combinaison Simple}
+\begin{itemize}
+    \item Moyenne simple
+    \item Moyenne Winorisée % The winsorized mean is an averaging method that involves replacing the smallest and largest values of a data set with the observations closest to them
+    % \begin{align*}
+    %     \frac{x_{n}...x_{n+!}}{}
+    % \end{align*}
+    \item Médiane
+    \item Mode
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Combinaison Linéaires}
+\begin{align*}
+    y^{}_{T+h|T} = \bm{w'_{T+h|T}\hat{y}^{}_{T+h|T}}
+\end{align*}
+{\blue Bates and Granger, 1969}: Résoudre condition de premier ordre pour minimiser la variance de l'erreur de la comibinaison de modèle
+
+
+\begin{align*}
+    w_{T+h|T} = \frac{\sum^{-1}_{T+h|T} \bm{1}}{\sum^{-1}_{T+h|T}}
+\end{align*}
+
+\end{frame}
+
+\begin{frame}{Combinaison par Apprentissage ou \text{Stacking}}
+"Meta-Model": Combinaison à >2 niveaux
+    \begin{itemize}
+        \item Regression based (Granger & Ramanathan 1984)
+        \item Régression sur Composantes Principales (PCR, Moon et al.) %dimension reduction, avoid multicollinaritie
+        \item Lasso Regression
+        \item wavelet NN
+        \item SVR
+    \end{itemize}
+Données: Fenêtre glissante ou fenêtre croissante
+Hyperparamètres: Validation croisée
+Bémols: Temps de calcul et quantité de données requise élevé, inefficacité d'utilisation des données
+
+{\blue Cross-Learning:} Utilisation de données temporels diverses % exemple météo
+
+\end{frame}
+
+\begin{frame}{Notes}
+\begin{itemize}
+    \item Trop peu de données peut limiter la robustesse des poids (éviter l'estimation de la covariance) % winorized mean
+\end{itemize}
+    
+\end{frame}
+
+%------------------------------------------------------------
+\subsection{ITRON: Toward an Optimal Combined Load Forecast for System Operations}
+\begin{frame}{Rapport Itron - Toward an Optimal Combined Load Forecast for System Operations}
+\begin{enumerate}
+    \item Recherche Opérationelle et Économétrique
+    \begin{itemize}
+        \item Minimization de la Variance de l'erreur - Bates \& Granger, 1969
+        \item Minimizer l'erreur la plus récente - Bates \& Granger, 1969
+        \item Méthode de Surperformance (Outperformance) - Bunn 1975
+        \item Régressions Linéaires - Granger \& Ramanathan, 1984
+        \item Régression Élagie
+    \end{itemize}
+    \item \textit{Science des Données}
+    \item Formule Générale
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Rapport Itron - Minimization de la Variance}
+    \begin{itemize}
+      \item Bates \& Granger 1969: Minimization de la variance 
+
+      
+        \begin{align*}
+        \sigma^2 = (\text{Weight}_\text{A})^2\sigma^2_\text{A} + (1 - \text{Weight}_\text{A})^2\sigma^2_\text{B} + 2\text{Weight}_\text{A}\sigma^2_\text{A} (1 - \text{Weight}_\text{A}) \sigma^2_\text{B}
+      \end{align*}
+      \item Problème: Obtenir coefficient de variation de A et B
+    \end{itemize}
+
+\end{frame}
+
+\begin{frame}{Itron - Formule Générale}
+
+{\blue Hypothèses:}
+\begin{itemize}
+\item Performance de pondération > performance individuelle 
+\item Pondération est affectée par le choix de mesure de performance
+\item Favoriser les données récentes sous conditions similaires
+\item \textit{Possible de créer un ensemble diversifiés de modèles à partir d'un modèle}
+\end{itemize}
+
+\begin{itemize}
+    \item Biais intra-journalier
+    \item Variation de prévision
+    \item Aplatissement des pics % heteroscedacité:  les variances des résidus des variables differentes
+    % EG: gestion des evenements extremes
+    \item Biais quotidien
+\end{itemize}
+
+{\blue Métriques:} erreurs aux pics, erreur minimale, erreur quotidienne, erreur par periode
+
+{\blue Complexifier la modèlisation:} Inclure d'autres variables explicatives dans l'erreur.
+\begin{enumerate}
+    \item Construire modèle de prédiction des variables aléatoires (eg est linéaire)
+    \item Const
+\end{enumerate}
+\end{frame}
+
+
+%------------------------------------------------------------
+\section{Fonctions Développées}
+%------------------------------------------------------------
+\begin{frame}{Intrants / Données}
+2 sets de données de modèles:
+\begin{columns}[T] % Distribute content across two columns
+  \begin{column}{.5\textwidth}
+  \begin{center}
+      
+  {\blue PUISCLIM/CM1/Y}
+    \begin{itemize}
+      \item Horaire
+      \item $[T'_0, T'_1] \notin [0,T]$, donc données de validation
+      \item Baisse compilées, prédictions sur données météo parfaite
+    \end{itemize}
+  \end{center}
+\end{column}
+\begin{column}{.5\textwidth}
+  
+    \begin{center}
+    {\blue 20 Modèles IA}
+        \begin{itemize}
+            \item Horaire
+            \item $T'_0, T'_1$ inconnus
+        \end{itemize}
+       % \includegraphics[width=0.8\textwidth]{image_name} % Replace with your image filename
+    \end{center}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Données dynamiques}
+Split des données:
+\begin{enumerate}
+    \item {\blue Entrainement:} Début - Jour j, 14:00:00
+    \item {\blue Test:} Jour j, 00:00:00 - j+1, 23:00:00
+\end{enumerate}
+\end{frame}
+\subsection{Combinaisons Linéaires - 1}
+
+\begin{frame}{Combinaisons Linéaires - 1}
+
+% \subtitle{Combinaison Linéaires}
+ % Méthode de Minimzation
+{\blue Problème non-contraint}
+\begin{itemize}
+    \item Régression Linéaire: Descente par coordonnées, descente de gradient (python - Sklearn), erreur au carré
+    \item Régression régularisée - L1 (éparse), L2: Hyperparamètres obtenus avec tuning (optimizer, poids de la régularisation), erreur au carré regularisé
+    \item Combinaison Linéaire Régularisée: Descente par coordonnées, descente de gradient (python - Sklearn)
+    \item Solution Analytique Equation Normal - Backslash, GLM, Pseudo-Inverse, QR Decomposition (Julia)
+\end{itemize}
+
+{\blue Problème contraint } ($\sum_{i=1}^n \alph_i = 1$ and $\alpha_i \geq 0 \forall i$):
+\begin{itemize}
+    \item HiGHs (Julia)
+\end{itemize}
+ % Métrique de performance
+ 
+ % Transformations
+\end{frame}
+
+\begin{frame}{Résultats}
+
+{\blue Problème non-contraint}
+Solutions Analytiques: poids convergent vers $\sum \alpha = 1$
+\begin{itemize}
+    \item Descente par coordonnées, descente de gradient (python - Sklearn)
+\end{itemize}
+
+{\blue Problème contraint } ($\sum_{i=1}^n \alph_i = 1 $ and $\alpha_i \geq 0 \forall i$):
+\begin{itemize}
+    \item HiGHs (Julia)
+\end{itemize}
+
+
+%%%%%% NOTE:
+% 1. Performance according to metrics
+% 2. Error Variance
+% 3. Different # d'echantillons, Différentes distances h
+% 4. Effet de petite variation
+% 5. Stabilité: valeur manquante, parfaitement corrélées
+
+
+ % Tableau de Métrique
+ % Stabilité - Changement d'une données
+ % Violon Plots Interactive
+ % Si on fait par heure
+\end{frame}
+\begin{frame}{Code}
+
+
+\href{https://git.hydro.qc.ca/users/yw5622/repos/elec_model_weighting/browse}{[Link to Hydro Git-Repo]}
+    
+\end{frame}
+
+
+% \begin{frame}{ITRON: Toward an Optimal Combined Load Forecast for System Operations}
+%  In this part I'll...
+%     \end{frame}
+
+
+
+
+% \section{Summary}
+%     \begin{frame}{Summary}
+%  Summary of the above...
+%     \end{frame}
+
+
+% \section{Prospect}
+% \begin{frame}{Prospect}
+% 	Future research plan.... 
+% \end{frame}
+
+\section*{Acknowledgement}  
+\begin{frame}
+\textcolor{myNewColorA}{\Huge{\centerline{Thank you!}}}
+\end{frame}
+
+\end{document}
+
+
+
