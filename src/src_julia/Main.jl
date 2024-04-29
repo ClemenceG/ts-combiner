@@ -24,7 +24,7 @@ include("./MyModels.jl")
 using .MyModels
 using .Utils
 using .DataPreprocessing
-
+using DataFrames, CSV
 @show ARGS
 
 
@@ -53,6 +53,7 @@ if length(ARGS) == 3
         @assert 0 <= train_ratio <= 1 "Train Ratio must be between 0 and 1"
         @info "Splitting $(data_file) into train/test data with train ratio $(train_ratio)"
     end
+
     data_dict = if !isnothing(train_ratio)
         @info "Splitting..."
         split_train_test(df, train_ratio; store=true, fp=out_fp)
@@ -61,7 +62,7 @@ if length(ARGS) == 3
         train_fn = "$(out_fp)_clean.csv"
         CSV.write(train_fn, df)
         @info "Clean data saved to: $(train_fn)"
-        Dict("train" => df, "test" => nothing)
+        Dict("train" => df, "test" => df)
     end
 
 elseif length(ARGS) == 1
@@ -85,7 +86,8 @@ end
 model_data_dict = Dict{String, Dict}()
 for (k, v) in data_dict
     if isnothing(v)
-        model_data_dict[k] = nothing
+        X, y = split_target(data_dict["train"])
+        model_data_dict[k] = Dict("X" => X, "y" => y)
         continue
     end
     X, y = split_target(v)
@@ -95,7 +97,7 @@ end
 
 #################### Get and Train Models ######################
 # @show getfield(Data, "split_target")(data_dict["train"])
-experiments = Vector{Experiment}()
+experiments = Vector{Tuple{String, AbstractExperiment}}()
 for fn in config[:model_config_files]
     model_config = read_config(fn)
     curr_exp = if :hyperparameters in keys(model_config[:model])
@@ -103,7 +105,7 @@ for fn in config[:model_config_files]
     else
         getfield(MyModels, Symbol(model_config[:model][:name]))(model_data_dict["train"]["X"], model_data_dict["train"]["y"])
     end
-    push!(experiments, curr_exp)
+    push!(experiments, (model_config[:project_name], curr_exp))
 end
 
 @show experiments
@@ -111,23 +113,44 @@ end
 
 
 #################### Predict Test Set ######################
-if @isdefined model_data_dict["test"]["X"]
-    X_test = model_data_dict["test"]["X"]
-    println("Predicting Test Results...") 
-else
-    X_test = X
-end
-y_hat_ols = evaluate(beta_hat_ols, X)
-y_hat_highs = evaluate(beta_hat_highs, X)
-res_df = DataFrame(BQ=y, ols=y_hat_ols, highs=y_hat_highs)
-res_df = hcat(res_df, df_X_test)
 
+# if  !isnothing(model_data_dict["test"]["X"])
+#     X_test = model_data_dict["test"]["X"]
+#     println("Predicting Test Results...") 
+# else
+#     X_test = X
 
-coef_df = DataFrame(mod_names=mod_names, ols=beta_hat_ols, highs=beta_hat_highs)
+# end
+
+predictions = Dict(
+    model_name => predict(experiment, model_data_dict["test"]["X"]) for (model_name, experiment) in experiments
+)
+
+res_df = DataFrame(predictions...)
+@show size(res_df)
+@show size(model_data_dict["test"]["y"])
+# @show size(X_test)
+@show first(res_df,5)
+res_df = hcat(res_df, data_dict["test"]; makeunique=true)
+
+# res_df = hcat(res_df, model_data_dict["test"]["y"], data_dict["test"]["X"]; makeunique=true)
+@show first(res_df, 5)
+# @show first(X_test, 5)/
+# res_df = hcat(res_df, )
+
+# mod_names = names(res_df)
+# deleteat!(mod_names, findall(x->x=="date",names(X)))
+
+# coef_dict = Dict(
+#     Symbol(string(model_name, "_coef")) => coeffs for (model_name, coeffs) in experiments
+# )
+# coef_df = DataFrame(mod_names=mod_names, coef_dict...)
+
 @show first(res_df,5)
 @show last(res_df,5)
-@show coef_df
+# @show coef_df
 
+# Store results and coefficients in a CSV file
 
 
 # /exp1 = Experiment(;d...)

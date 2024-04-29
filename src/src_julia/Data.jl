@@ -28,9 +28,6 @@ function prep_data(filename::String)
 #     df = select(df, Not([:y])) #################################### DROPPING Y
     
 
-    println(first(df, 5))
-    println(last(df, 5))
-
     # Split target vs features
     # target_column = :BQ
     # df_X = select(df, Not([target_column]))

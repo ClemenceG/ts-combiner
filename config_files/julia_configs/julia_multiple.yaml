@@ -7,7 +7,7 @@ same_dataset: True
 model_config_files:
 - ../../config_files/julia_configs/glm.yaml
 - ../../config_files/julia_configs/backslash.yaml
-- ../../config_files/julia_configs/lin_constrained_highs.yaml
+# - ../../config_files/julia_configs/lin_sconstrained_highs.yaml
 
 execution:
   log: 1
