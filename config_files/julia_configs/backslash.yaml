@@ -3,8 +3,8 @@
 project_name: JuliaTest
 
 model:
-  module: Models  # Example: module where the model class is defined
-  name: OLS  # Example: model class name
+  # module: Models  # Example: module where the model class is defined
+  name: backslash  # Example: model class name
 
 # hyperparameters:  null
 
@@ -13,7 +13,7 @@ metrics:
   - neg_mean_squared_error
   - neg_mean_absolute_error
 
-execution:
+# execution:
   # dynamic: True
   # log: 1
 

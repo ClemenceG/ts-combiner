@@ -1,0 +1,22 @@
+# final_training_testing.yaml
+
+name: Julia20m
+
+same_dataset: True
+
+model_config_files:
+- ../../config_files/julia_configs/glm.yaml
+- ../../config_files/julia_configs/backslash.yaml
+- ../../config_files/julia_configs/lin_constrained_highs.yaml
+
+execution:
+  log: 1
+
+model_output:
+  path: models/final/Combined_Models/  # Directory to save the final trained model
+
+score_output:
+  path: logs/final/  # Directory to save the final scores and metrics
+
+
+  
