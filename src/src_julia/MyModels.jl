@@ -3,7 +3,8 @@ using JuMP, HiGHS
 using GLM: lm, coef
 using LinearAlgebra
 
-export model_functions,predict
+export backslash, inverse, glm, pseudo_inverse, cholesky_decomposition, qr_decomposition, linear_constrained
+export predict
 
 function backslash(X, y)
     return X \ y

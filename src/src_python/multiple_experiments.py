@@ -77,9 +77,55 @@ class Combined_Experiment:
 
 
     def train_all(self):
-        [experiment.train() for experiment in self.experiments.values()]
+        if self.train_window == 0:
+            [experiment.train() for experiment in self.experiments.values()]
+        else:
+            self.online_train()
+
+    def online_train(self):
+        X, y = self.split_target(self.data)
+
+# models = [Symbol(model) for model in config[:models]]
+# @show tot_iters = div(size(X,1)-end_train, config[:step])
+# @show tot_preds = size(X,1)-end_train
+# coefs = Dict(k => Array{Float64}(undef, tot_iters+1,  size(X, 2)) for k in models)
+# results = Dict(k => Vector{Float64}() for k in models)
+# @info "Training Models: starting at $(end_train) out of $(size(X, 1))"
+# for model_name in config[:models]
+#     model_name = Symbol(model_name)
+#     model_fn = model_functions[model_name]
+#     cntr = end_train
+
+#     println("Model: ", model_name)
+#     while cntr < size(X, 1)
+#         if mod(cntr, 1) == 0
+#             println("Iteration: ", cntr)
+#         end
+#         # @show typeof(coefs[model_name][1])
+#         curr_coefs = model_fn(X[cntr-config[:train_window]:cntr, :], y[cntr-config[:train_window]:cntr])
+#         coefs[model_name][div(cntr-end_train,config[:step])+1, :] .=  curr_coefs
+
         
-    
+#         pred_cntr = if cntr + config[:step] > size(X, 1)
+#             size(X, 1)
+#         else 
+#             cntr + config[:step]
+#         end
+
+#         if !isfinite(sum(curr_coefs))
+#             print("Model: ", model_name, " is not finite at iteration: ", cntr)
+#             print("Curr_coefs: ", curr_coefs)
+#             curr_preds = Vector{Float64}(undef, pred_cntr-cntr+1)
+#         else
+#             curr_preds = predict(curr_coefs, X[cntr+1:pred_cntr, :])
+#         end
+#         append!(results[model_name], curr_preds)
+#         cntr += config[:step]
+#     end
+#     @show size(results[model_name])
+#     @show size(coefs[model_name])
+
+# end
     def evaluate_all(self, X:pd.DataFrame = None, y:pd.DataFrame = None):
         # If X, y are none, uses set test data
         evaluations = [exp.evaluate(X, y, log=False) for exp in self.experiments.values()]

@@ -5,14 +5,24 @@ name: 20m_python_res
 same_dataset: True
 
 config_files:
-- config_files/lin_reg.yaml
-- config_files/ridge.yaml
-- config_files/lasso_not_scaled.yaml
-- config_files/simple_avg.yaml
+- ../../config_files/lin_reg.yaml
+- ../../config_files/ridge.yaml
+- ../../config_files/lasso_not_scaled.yaml
+- ../../config_files/simple_avg.yaml
 # - config_files/sklearn/lasso_lag.yaml
+
+models:
+- lin_reg
+- ridge
+- lasso_not_scaled
+- simple_avg
 
 execution:
   log: 1
+
+step: 24
+train_window: 48
+
 
 model_output:
   path: models/final/Combined_Models/  # Directory to save the final trained model

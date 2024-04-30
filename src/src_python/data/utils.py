@@ -68,7 +68,11 @@ def read_raw_data_csv(fn, drop_cols:List[str] = [], verbose=True) -> pd.DataFram
     if verbose:
         print(log_messages)
     return df
-
+import yaml
+def read_config(config_file:str) -> dict:
+    with open(config_file, 'r') as file:
+        config = yaml.safe_load(file)
+    return config
 def split_target(df, target='BQ'):
     assert df is not None, "DataFrame is None."
     assert target in df.columns, f"'{target}' column is not present in the DataFrame."

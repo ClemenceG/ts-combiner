@@ -1,4 +1,4 @@
-
+    
 
 baseDir = @__DIR__
 @info "Starting in $baseDir"
@@ -12,6 +12,8 @@ using .MyModels
 using .Utils
 using .DataPreprocessing
 using DataFrames, CSV
+# using ScikitLearn
+# @sk_import linear_model: LinearRegression, Lasso, Ridge
 @show ARGS
 
 
@@ -59,7 +61,18 @@ else
     @error "Specify accessible data file or config_file"
     exit()
 end
-
+const model_functions = Dict(
+#     ## OLS Models
+    :backslash => (X, y) -> backslash(X, y),
+    :inverse => (X, y) ->inverse(X, y),
+    :glm => (X, y) -> glm(X, y),
+#     # :pseudo_inverse => (X, y) -> pinv(X' * X) * (X' * y),
+    :pseudo_inverse => (X, y) -> pseudo_inverse(X, y),
+    :cholesky_decomposition =>(X, y) -> cholesky_decomposition(X, y),
+    :qr_decomposition => (X, y) -> qr_decomposition(X, y),
+    :linear_constrained => (X, y) -> linear_constrained(X, y),
+    :lasso => (X, y) -> lasso(X, y),
+)
 
 @show config
 

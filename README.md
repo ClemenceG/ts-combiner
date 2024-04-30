@@ -52,7 +52,7 @@ The data is stored in indicated file (for cleaning) or directory (for train/test
 __Assumption__:
 Models are iteratively trained, thus train/test split is done such that test data is from "after" the train data to avoid leakage.
 
-## Running the Hyperparameter TUNING Experiment:
+<!-- ## Running the Hyperparameter TUNING Experiment:
 
 __Configure YAML File__
 
@@ -137,7 +137,7 @@ hyperparameters:
   penalty: l1
   C: 1.0
 ```
-Verify that it reflects your experiment's specifics.
+Verify that it reflects your experiment's specifics. -->
 
 2. **Run the experiment** by executing the Bash script with the YAML configuration file as an argument:
 
@@ -157,6 +157,8 @@ Verify that it reflects your experiment's specifics.
     ```
 
 The script will verify the existence of the specified YAML file and `experiment.py`, then proceed to run the tuning script with the provided configuration. Results, including the tuned model and performance scores, will be saved to the paths specified in the YAML file.
+
+
 
 **Run Multiple Experiments**
 
@@ -183,6 +185,27 @@ score_output:
 ```
 The test predictions are stored in: `logs/final/exp_name.csv`.
 
+## Julia Script
+
+**Run Multiple Experiments**
+by executing the Bash script with the YAML configuration file as an argument:
+
+    ```bash
+    ./run_experiment.sh flag /path/to/your/config.yaml path/to/data train_ratio
+    ```
+    Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
+    Replace `flag` by 0 or 1: 0 if one model ran, 1 if multiple models ran.
+
+    Example: 
+    ```bash
+    run_julia.sh config_files/julia_configs/julia_multiple.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
+    ```
+    or from folder: ```/src/src_julia/```
+    ```bash
+    julia Main.jl ../../config_files/julia_configs/julia_multiple.yaml ../../data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN_clean.csv .99
+    ```
+
+The script will verify the existence of the specified YAML file and `Main.jl`, then proceed to run the tuning script with the provided configuration. Results, including the tuned model and performance scores, will be saved to the paths specified in the YAML file.
 
 ## Potential Source of Error:
 - Shell scripts need to be made executable

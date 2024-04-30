@@ -12,7 +12,7 @@ CONFIG_FILE="$2"
 DATA_FILE="$3"
 TRAIN_RATIO="$4"
 
-TRAINING_SCRIPT="src/run_models.py"
+TRAINING_SCRIPT="src/src_python/run_models.py"
 # Check if the tuning.py script exists
 if [ -f "$TRAINING_SCRIPT" ]; then
     echo "Found Training script: $TRAINING_SCRIPT"

@@ -110,6 +110,13 @@ class Experiment:
         X, y = split_target(df, self.dataset['target_column'])
            
         return X, y
+    def train_flexible(self, X_train, y_test):
+        self.model.fit(X_train, y_test)
+        return self.model
+
+    def predict_flexible(model,  X_test):
+        predictions = model.predict(X_test)
+        return predictions
 
     def get_data(self):
         print("Fetching Data ...")
