@@ -36,15 +36,14 @@ function prep_data(filename::String)
     # X = Array{Float64, 2}(select(df_X, Not([:date])))
 
     println(first(df, 5))
-    println(last(df, 5))
+    # println(last(df, 5))
 
 
     println("Column Names :", names(df))
     start_datetime = df[1, :date]
     end_datetime = last(df[!, :date])
-    println("Start Date: ", (start_datetime))
-    println("End Date: ", end_datetime)
-    println(size(df)[1]/24)
+    day_cnt = size(df)[1]/24
+    println("Start Date: $start_datetime \nEnd Date: $end_datetime \nTotal Days: $day_cnt\n")
     return df
 end
 

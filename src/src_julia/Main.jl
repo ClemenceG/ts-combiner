@@ -1,17 +1,4 @@
-# function main()
-# 
 
-#     # Make sure that Experiment and its methods are defined somewhere in your Julia code.
-
-#     experiment.get_data()
-#     experiment.train()
-#     experiment.evaluate()
-# end
-
-# # This block checks if this script is being run as a main script and not being included elsewhere
-# if abspath(PROGRAM_FILE) == abspath(@__FILE__)
-#     main()
-# end
 
 baseDir = @__DIR__
 @info "Starting in $baseDir"
@@ -47,23 +34,15 @@ if length(ARGS) == 3
     ##### Split Data into Train and Test #####
     if isempty(train_ratio)
         @info "Train/Test ratio not provided, only cleaning"
-        train_ratio = nothing
+        train_ratio = .8
     else
         train_ratio = parse(Float64, train_ratio)
         @assert 0 <= train_ratio <= 1 "Train Ratio must be between 0 and 1"
         @info "Splitting $(data_file) into train/test data with train ratio $(train_ratio)"
     end
+    train_days = size(df, 1) * train_ratio / 24.0
+    end_train = Int(trunc(train_days * 24))
 
-    data_dict = if !isnothing(train_ratio)
-        @info "Splitting..."
-        split_train_test(df, train_ratio; store=true, fp=out_fp)
-    else
-        @info "Storing clean data..."
-        train_fn = "$(out_fp)_clean.csv"
-        CSV.write(train_fn, df)
-        @info "Clean data saved to: $(train_fn)"
-        Dict("train" => df, "test" => df)
-    end
 
 elseif length(ARGS) == 1
     ###### Get Data FileName from Config File ######
@@ -72,92 +51,74 @@ elseif length(ARGS) == 1
     config = read_config(config_file)
     train_file = config["dataset"]["train_file"]
     test_file = config["dataset"]["test_file"]
+    
     data_dict = Dict("train" => prep_data(train_file), "test" => prep_data(test_file))
+    end_train = size(data_dict["train"], 1)
+    df = hstack(data_dict["train"], data_dict["test"])
 else
     @error "Specify accessible data file or config_file"
     exit()
 end
 
-# cd(baseDir)
-# push!(LOAD_PATH, pwd())
+
 @show config
 
 ################## Extract Array and Target ##################
-model_data_dict = Dict{String, Dict}()
-for (k, v) in data_dict
-    if isnothing(v)
-        X, y = split_target(data_dict["train"])
-        model_data_dict[k] = Dict("X" => X, "y" => y)
-        continue
+X, y = split_target(df)
+models = [Symbol(model) for model in config[:models]]
+@show tot_iters = div(size(X,1)-end_train, config[:step])
+@show tot_preds = size(X,1)-end_train
+coefs = Dict(k => Array{Float64}(undef, tot_iters+1,  size(X, 2)) for k in models)
+results = Dict(k => Vector{Float64}() for k in models)
+@info "Training Models: starting at $(end_train) out of $(size(X, 1))"
+for model_name in config[:models]
+    model_name = Symbol(model_name)
+    model_fn = model_functions[model_name]
+    cntr = end_train
+
+    println("Model: ", model_name)
+    while cntr < size(X, 1)
+        if mod(cntr, 1) == 0
+            println("Iteration: ", cntr)
+        end
+        # @show typeof(coefs[model_name][1])
+        curr_coefs = model_fn(X[cntr-config[:train_window]:cntr, :], y[cntr-config[:train_window]:cntr])
+        coefs[model_name][div(cntr-end_train,config[:step])+1, :] .=  curr_coefs
+
+        
+        pred_cntr = if cntr + config[:step] > size(X, 1)
+            size(X, 1)
+        else 
+            cntr + config[:step]
+        end
+
+        if !isfinite(sum(curr_coefs))
+            print("Model: ", model_name, " is not finite at iteration: ", cntr)
+            print("Curr_coefs: ", curr_coefs)
+            curr_preds = Vector{Float64}(undef, pred_cntr-cntr+1)
+        else
+            curr_preds = predict(curr_coefs, X[cntr+1:pred_cntr, :])
+        end
+        append!(results[model_name], curr_preds)
+        cntr += config[:step]
     end
-    X, y = split_target(v)
-    model_data_dict[k] = Dict("X" => X, "y" => y)
+    @show size(results[model_name])
+    @show size(coefs[model_name])
+
 end
+@show coefs
+@show results
 
-
-#################### Get and Train Models ######################
-# @show getfield(Data, "split_target")(data_dict["train"])
-experiments = Vector{Tuple{String, AbstractExperiment}}()
-for fn in config[:model_config_files]
-    model_config = read_config(fn)
-    curr_exp = if :hyperparameters in keys(model_config[:model])
-        getfield(MyModels, Symbol(model_config[:model][:name]))(model_data_dict["train"]["X"], model_data_dict["train"]["y"], model_config[:model][:hyperparameters])
-    else
-        getfield(MyModels, Symbol(model_config[:model][:name]))(model_data_dict["train"]["X"], model_data_dict["train"]["y"])
-    end
-    push!(experiments, (model_config[:project_name], curr_exp))
-end
-
-@show experiments
-
-
-
-#################### Predict Test Set ######################
-
-# if  !isnothing(model_data_dict["test"]["X"])
-#     X_test = model_data_dict["test"]["X"]
-#     println("Predicting Test Results...") 
-# else
-#     X_test = X
-
-# end
-
-predictions = Dict(
-    model_name => predict(experiment, model_data_dict["test"]["X"]) for (model_name, experiment) in experiments
+coefs_df = Dict(
+    model_name => DataFrame(coefs[model_name], :auto) for model_name in keys(coefs)
 )
+for (k, v) in coefs_df
+    CSV.write(config[:output_path]*String(k)*"_coefs.csv", v)
+end
 
-res_df = DataFrame(predictions...)
-@show size(res_df)
-@show size(model_data_dict["test"]["y"])
-# @show size(X_test)
-@show first(res_df,5)
-res_df = hcat(res_df, data_dict["test"]; makeunique=true)
-
-# res_df = hcat(res_df, model_data_dict["test"]["y"], data_dict["test"]["X"]; makeunique=true)
-@show first(res_df, 5)
-# @show first(X_test, 5)/
-# res_df = hcat(res_df, )
-
-# mod_names = names(res_df)
-# deleteat!(mod_names, findall(x->x=="date",names(X)))
-
-# coef_dict = Dict(
-#     Symbol(string(model_name, "_coef")) => coeffs for (model_name, coeffs) in experiments
-# )
-# coef_df = DataFrame(mod_names=mod_names, coef_dict...)
-
+res_df = DataFrame(results)
+res_df = hcat(res_df, df[end_train+1:size(X,1), :]; makeunique=true)
 @show first(res_df,5)
 @show last(res_df,5)
-# @show coef_df
-
-# Store results and coefficients in a CSV file
-
-
-# /exp1 = Experiment(;d...)
-# @show exp1
-# for val in values(config)
-#     println(typeof(val))
-# end
-# @show exp2 = Experiment(;config...)
-# someType=SomeType(field1="aaa")
-# runModel(someType)
+@show coefs_df
+CSV.write(config[:output_path]*config[:name]*".csv", res_df)
