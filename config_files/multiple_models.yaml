@@ -1,20 +1,13 @@
 # final_training_testing.yaml
 
-name: 20m_python_res
+name: 20m
 
-same_dataset: True
-
-config_files:
-- ../../config_files/lin_reg.yaml
-- ../../config_files/ridge.yaml
-- ../../config_files/lasso_not_scaled.yaml
-- ../../config_files/simple_avg.yaml
-# - config_files/sklearn/lasso_lag.yaml
+data_file: ../../data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN_clean.csv
 
 models:
 - lin_reg
-- ridge
-- lasso_not_scaled
+- ./config_files/ridge.yaml
+- lasso
 - simple_avg
 
 execution:
@@ -24,11 +17,10 @@ step: 24
 train_window: 48
 
 
-model_output:
-  path: models/final/Combined_Models/  # Directory to save the final trained model
+output_path: ./results/  # Directory to save the final trained model
 
 score_output:
-  path: logs/final/  # Directory to save the final scores and metrics
+  path: ../../logs/final/  # Directory to save the final scores and metrics
 
 
   

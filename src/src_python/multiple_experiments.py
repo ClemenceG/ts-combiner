@@ -16,20 +16,22 @@ from experiment import Experiment
 class Combined_Experiment:
     expected_attributes = [
         ("config_files", list),
-        ("same_dataset", bool),
+        ("data_file", str),
         ("model_output", dict),
         ("score_output", dict),
         ("name", str),
-        ("execution", dict)
+        ("execution", dict),
+        ("train_window", int)
     ]
    
 
     def __init__(self):
-        self.same_dataset = True
+        self.data_file = ""
         self.config_list = []
         self.data = None
         self.experiments = {} # List of Experiment Types
         # self.experiment_names = []
+        self.train_window = 0
         pass
     
 
@@ -68,10 +70,8 @@ class Combined_Experiment:
             print("Data not specified...")
             data = experiment.get_data()
             self.data = data
-        elif self.same_dataset:
-            experiment.set_data(self.data)
         else:
-            experiment.get_data()
+            experiment.set_data(self.data)
         
         return experiment
 
@@ -83,7 +83,7 @@ class Combined_Experiment:
             self.online_train()
 
     def online_train(self):
-        X, y = self.split_target(self.data)
+        X, y = split_target(self.data)
 
 # models = [Symbol(model) for model in config[:models]]
 # @show tot_iters = div(size(X,1)-end_train, config[:step])

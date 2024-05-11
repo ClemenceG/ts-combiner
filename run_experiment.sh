@@ -7,10 +7,10 @@ if [ $# -eq 0 ]; then
 fi
 
 # The first command-line argument is the path to the YAML configuration file
-MULTIPLE_FLAG="$1"
-CONFIG_FILE="$2"
-DATA_FILE="$3"
-TRAIN_RATIO="$4"
+# MULTIPLE_FLAG="$1"
+CONFIG_FILE="$1"
+DATA_FILE="$2"
+TRAIN_RATIO="$3"
 
 TRAINING_SCRIPT="src/src_python/run_models.py"
 # Check if the tuning.py script exists
@@ -34,31 +34,7 @@ fi
 # # Split the data, train/test
 echo "Splitting data at: $DATA_FILE at $TRAIN_RATIO"
 echo "Cleaning data, potentially cleaning..."
-python3 "$TRAINING_SCRIPT" "$MULTIPLE_FLAG" "$CONFIG_FILE" "$DATA_FILE" "$TRAIN_RATIO"
-
-# Path to the tuning.py script
-# # TRAINING_SCRIPT="src/pipeline_sklearn/experiment.py"
-# DATA_PARSE_SCRIPT="src/data/raw_data.py"
-# TRAINING_SCRIPT="src/multiple_experiments.py"
-
-
-# # Check if the tuning.py script exists
-# if [ -f "$TRAINING_SCRIPT" ]; then
-#     echo "Found Training script: $TRAINING_SCRIPT"
-# else
-#     echo "Tuning script not found at: $TRAINING_SCRIPT"
-#     exit 1
-# fi
-
-
-# # Split the data, train/test
-# echo "Splitting data at: $DATA_FILE at $TRAIN_RATIO"
-# echo "Cleaning data, potentially cleaning..."
-# python3 "$PROCESS_FILE" "$DATA_FILE" "$TRAIN_RATIO"
-
-# # Run the tuning.py script with the YAML configuration file
-# echo "Running Training script with configuration..."
-# python3 "$TRAINING_SCRIPT" "$CONFIG_FILE" 
+python "$TRAINING_SCRIPT" "$CONFIG_FILE" "$DATA_FILE" "$TRAIN_RATIO"
 
 # Check if the tuning script ran successfully
 if [ $? -eq 0 ]; then

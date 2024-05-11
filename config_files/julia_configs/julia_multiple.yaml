@@ -1,8 +1,8 @@
 # final_training_testing.yaml
 
-name: Julia20m
+name: 20m
 
-same_dataset: True
+data_file: none
 
 models:
 - glm
@@ -16,10 +16,10 @@ models:
 execution:
   log: 1
 
-step: 24
+step: 0
 train_window: 48
 
-output_path: ../../models/final/ # Directory to save the final trained model
+output_path: ./results/ # ../../models/final/ # Directory to save the final trained model
 
 score_output:
   path: logs/final/  # Directory to save the final scores and metrics

@@ -2,6 +2,7 @@ module MyModels
 using JuMP, HiGHS
 using GLM: lm, coef
 using LinearAlgebra
+using Statistics
 
 export backslash, inverse, glm, pseudo_inverse, cholesky_decomposition, qr_decomposition, linear_constrained
 export predict
@@ -40,6 +41,33 @@ function linear_constrained(X, y)
     @assert is_solved_and_feasible(model)
     return value.(coef)
 end
+
+mutable struct pcr
+    coefs_::Vector{Float64}
+    means_::Vector{Float64}
+end
+
+function pcr(X::Array{Float64}, y::Array{Float64})
+#     n, m = X.shape
+# coefs_ = np.ones(m)
+# means_ = np.mean(X, axis=0)
+# # print(means_)
+# X_centered = X - means_
+# # print(np.mean(X_centered, axis=0))
+# U, S, Vt = np.linalg.svd(X_centered, full_matrices=True)
+# Sigma = np.zeros((n, m), dtype=float)
+# Sigma[:3, :3] = np.diag(S)
+
+# assert ((np.dot(U, np.dot(Sigma, Vt)) - X_centered) < 1e-10).all().all()
+# X_pca = U @ Sigma
+
+# sm.OLS(y, X).fit()
+    n, m = size(X)
+    means_
+
+end 
+
+
 const model_functions = Dict(
 #     ## OLS Models
     :backslash => (X, y) -> backslash(X, y),

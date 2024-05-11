@@ -5,7 +5,7 @@ from datetime import datetime
 from sklearn.model_selection import TimeSeriesSplit
 
 
-def read_raw_data_csv(fn, drop_cols:List[str] = [], verbose=True) -> pd.DataFrame:
+def read_raw_data_csv(fn, drop_cols:List[str] = ['Unnamed: 6'], verbose=True) -> pd.DataFrame:
     """
     Returns: one dataframe target and input columns
     """
@@ -19,8 +19,9 @@ def read_raw_data_csv(fn, drop_cols:List[str] = [], verbose=True) -> pd.DataFram
             df.drop(col, axis=1, inplace=True) 
         else:
             print(f'{col} not found in column names')
-    
+        print(f'Columns: {df.columns}')
     temp_date = df.iloc[0]['date']
+
 
     try:
         datetime.strptime(str(int(temp_date)), "%Y%m%d%H%M")
@@ -31,7 +32,6 @@ def read_raw_data_csv(fn, drop_cols:List[str] = [], verbose=True) -> pd.DataFram
             df['date'] = pd.to_datetime(df['date'], format='%Y-%m-%dT%H:%M:%S')    
         except ValueError as e:
             try:
-
                 datetime.strptime(str(temp_date), "%Y-%m-%d %H:%M:%S")
                 df['date'] = pd.to_datetime(df['date'], format='%Y-%m-%d %H:%M:%S')
             except ValueError as e:
@@ -40,7 +40,8 @@ def read_raw_data_csv(fn, drop_cols:List[str] = [], verbose=True) -> pd.DataFram
 
     log_messages += '------------------------\n'
     log_messages += f'Initial Count: {df.shape[0]}\n'
-    start = df['date'].iloc[0]
+    print(df.head())
+    start = df.iloc[0]['date']
     end = df['date'].iloc[-1]
     log_messages += f'Start date: \t{start}\n'
     log_messages += f'End date: \t{end}\n'

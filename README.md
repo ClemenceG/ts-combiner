@@ -142,18 +142,13 @@ Verify that it reflects your experiment's specifics. -->
 2. **Run the experiment** by executing the Bash script with the YAML configuration file as an argument:
 
     ```bash
-    ./run_experiment.sh flag /path/to/your/config.yaml path/to/data train_ratio
+    ./run_experiment.sh /path/to/your/config.yaml path/to/data train_ratio
     ```
     Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
-    Replace `flag` by 0 or 1: 0 if one model ran, 1 if multiple models ran.
 
     Example: 
     ```bash
-    run_experiment.sh 1 config_files/multiple_models.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
-    ```
-    or 
-    ```bash
-    run_experiment.sh 0 config_files/lin_reg.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
+    ./run_experiment.sh config_files/multiple_models.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
     ```
 
 The script will verify the existence of the specified YAML file and `experiment.py`, then proceed to run the tuning script with the provided configuration. Results, including the tuned model and performance scores, will be saved to the paths specified in the YAML file.
@@ -198,7 +193,7 @@ by executing the Bash script with the YAML configuration file as an argument:
 
     Example: 
     ```bash
-    run_julia.sh config_files/julia_configs/julia_multiple.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
+    ./run_julia.sh config_files/julia_configs/julia_multiple.yaml data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
     ```
     or from folder: ```/src/src_julia/```
     ```bash

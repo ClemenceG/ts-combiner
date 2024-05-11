@@ -12,6 +12,7 @@ using .MyModels
 using .Utils
 using .DataPreprocessing
 using DataFrames, CSV
+using Dates
 # using ScikitLearn
 # @sk_import linear_model: LinearRegression, Lasso, Ridge
 @show ARGS
@@ -43,7 +44,7 @@ if length(ARGS) == 3
         @info "Splitting $(data_file) into train/test data with train ratio $(train_ratio)"
     end
     train_days = size(df, 1) * train_ratio / 24.0
-    end_train = Int(trunc(train_days * 24))
+    end_train = Int(trunc(train_days * 24))+1
 
 
 elseif length(ARGS) == 1
@@ -71,7 +72,6 @@ const model_functions = Dict(
     :cholesky_decomposition =>(X, y) -> cholesky_decomposition(X, y),
     :qr_decomposition => (X, y) -> qr_decomposition(X, y),
     :linear_constrained => (X, y) -> linear_constrained(X, y),
-    :lasso => (X, y) -> lasso(X, y),
 )
 
 @show config
@@ -79,9 +79,17 @@ const model_functions = Dict(
 ################## Extract Array and Target ##################
 X, y = split_target(df)
 models = [Symbol(model) for model in config[:models]]
-@show tot_iters = div(size(X,1)-end_train, config[:step])
+if config[:step] == 0
+    step = end_train
+    train_window = end_train-1
+else
+    step = config[:step]
+    train_window = config[:train_window]
+end
+@show tot_iters = div(size(X,1)-end_train, step)
 @show tot_preds = size(X,1)-end_train
 coefs = Dict(k => Array{Float64}(undef, tot_iters+1,  size(X, 2)) for k in models)
+coef_dates = Vector{Dates.DateTime}(undef, tot_iters+1)
 results = Dict(k => Vector{Float64}() for k in models)
 @info "Training Models: starting at $(end_train) out of $(size(X, 1))"
 for model_name in config[:models]
@@ -90,19 +98,22 @@ for model_name in config[:models]
     cntr = end_train
 
     println("Model: ", model_name)
+    
     while cntr < size(X, 1)
-        if mod(cntr, 1) == 0
-            println("Iteration: ", cntr)
-        end
+        # if mod(cntr, 1) == 0
+            println("Iteration: ", div(cntr-end_train, step))
+        # end
         # @show typeof(coefs[model_name][1])
-        curr_coefs = model_fn(X[cntr-config[:train_window]:cntr, :], y[cntr-config[:train_window]:cntr])
-        coefs[model_name][div(cntr-end_train,config[:step])+1, :] .=  curr_coefs
-
+        curr_coefs = model_fn(X[cntr-train_window:cntr, :], y[cntr-train_window:cntr])
+        coef_idx = div(cntr-end_train,step)+1
+        coefs[model_name][coef_idx, :] .=  curr_coefs
+        @show typeof(df.date[cntr])
+        coef_dates[coef_idx] = df.date[cntr]
         
-        pred_cntr = if cntr + config[:step] > size(X, 1)
+        pred_cntr = if cntr + step > size(X, 1)
             size(X, 1)
         else 
-            cntr + config[:step]
+            cntr + step
         end
 
         if !isfinite(sum(curr_coefs))
@@ -113,25 +124,37 @@ for model_name in config[:models]
             curr_preds = predict(curr_coefs, X[cntr+1:pred_cntr, :])
         end
         append!(results[model_name], curr_preds)
-        cntr += config[:step]
+        cntr += step
     end
+
     @show size(results[model_name])
     @show size(coefs[model_name])
 
 end
-@show coefs
-@show results
-
+res_df = DataFrame(results)
+res_df = hcat(res_df, df[end_train+1:size(X,1), :]; makeunique=true)
 coefs_df = Dict(
     model_name => DataFrame(coefs[model_name], :auto) for model_name in keys(coefs)
 )
+@show size(coef_dates)
 for (k, v) in coefs_df
-    CSV.write(config[:output_path]*String(k)*"_coefs.csv", v)
+    @show size(v)
+    v[!, :date] .= coef_dates
+end
+@show first(res_df,5)
+@show coefs_df
+
+
+# Store Results and Coefficients
+if isdir(config[:output_path]*config[:name]*"_"*string(config[:step])*"_"*string(config[:train_window])*"/") == 0
+    path = mkdir(config[:output_path]*config[:name]*"_"*string(config[:step])*"_"*string(config[:train_window])*"/")
+else
+    path = config[:output_path]*config[:name]*"_"*string(config[:step])*"_"*string(config[:train_window])*"/"
+end
+for (k, v) in coefs_df
+    CSV.write(path*String(k)*"_coefs.csv", v)
+    println("Writing Coefs for ", k, " to ", path*String(k)*"_coefs.csv")
 end
 
-res_df = DataFrame(results)
-res_df = hcat(res_df, df[end_train+1:size(X,1), :]; makeunique=true)
-@show first(res_df,5)
-@show last(res_df,5)
-@show coefs_df
-CSV.write(config[:output_path]*config[:name]*".csv", res_df)
+CSV.write(path*"julia_results.csv", res_df)
+println("Writing Results to ", path*"julia_results.csv")

@@ -129,7 +129,9 @@ class Experiment:
 
     def set_data(self, data):
         assert data['train'] is not None, f'Data does not contain train sample. Verify preprocessing'
-        assert data['test'] is not None, f'Data does not contain test sample. Verify preprocessing'
+        if data['test'] is None: 
+            print(f'Data does not contain test sample')
+            data['test'] = data['train']
 
         self.data = data
 
