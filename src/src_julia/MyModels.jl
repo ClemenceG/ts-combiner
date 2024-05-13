@@ -7,7 +7,7 @@ using Statistics
 export backslash, inverse, glm, pseudo_inverse, cholesky_decomposition, qr_decomposition, linear_constrained
 export predict
 
-function backslash(X, y)
+function backslash(X, y) # Unstable for size(X, 2) = 1
     return X \ y
 end
 function inverse(X, y)

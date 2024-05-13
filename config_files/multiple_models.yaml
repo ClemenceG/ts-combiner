@@ -16,6 +16,8 @@ execution:
 step: 24
 train_window: 48
 
+split_day: 6
+
 
 output_path: ./results/  # Directory to save the final trained model
 
