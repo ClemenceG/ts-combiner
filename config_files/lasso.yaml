@@ -1,0 +1,11 @@
+# final_training_testing.yaml
+
+name: lasso
+
+
+params:  # Best hyperparameters obtained from tuning
+  alpha: 1.0
+  # solver: sag
+  # alpha: 0.005
+  # solver: sag
+  random_state: 42

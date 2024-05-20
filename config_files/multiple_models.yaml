@@ -2,13 +2,20 @@
 
 name: 20m
 
-data_file: ../../data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN_clean.csv
+data:
+  # train_file: ./data/original/112023_012024_modeles_brutes.csv
+  train_file: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
+
+
+train_ratio: 0.7
 
 models:
 - lin_reg
 - ./config_files/ridge.yaml
-- lasso
+- ridge
+- ./config_files/lasso.yaml
 - simple_avg
+- pcr
 
 execution:
   log: 1
@@ -18,7 +25,6 @@ train_window: 48
 
 split_day: 6
 
-
 output_path: ./results/  # Directory to save the final trained model
 
 score_output:
@@ -26,3 +32,7 @@ score_output:
 
 
   
+
+
+
+

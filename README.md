@@ -186,7 +186,7 @@ The test predictions are stored in: `logs/final/exp_name.csv`.
 by executing the Bash script with the YAML configuration file as an argument:
 
     ```bash
-    ./run_experiment.sh flag /path/to/your/config.yaml path/to/data train_ratio
+    ./run_experiment.sh /path/to/your/config.yaml path/to/data train_ratio
     ```
     Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
     Replace `flag` by 0 or 1: 0 if one model ran, 1 if multiple models ran.
