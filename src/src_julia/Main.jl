@@ -25,30 +25,37 @@ function run_models(i, df, config, train_ratio)
     models = [Symbol(model) for model in config[:models]]
     if config[:step] == 0
         step = end_train
-        train_window = end_train-1
     else
         step = config[:step]
+    end
+
+    if config[:train_window] == 0
+        train_window = end_train
+    else
         train_window = config[:train_window]
     end
+
     @show tot_iters = div(size(X,1)-end_train, step)
     @show tot_preds = size(X,1)-end_train
     coefs = Dict(k => Array{Float64}(undef, tot_iters+1,  size(X, 2)) for k in models)
     coef_dates = Vector{Dates.DateTime}(undef, tot_iters+1)
     results = Dict(k => Vector{Float64}() for k in models)
     @info "Training Models: starting at $(end_train) out of $(size(X, 1))"
+    println("END TRAIN", df[end_train, :date])
+
     for model_name in config[:models]
         model_name = Symbol(model_name)
         model_fn = model_functions[model_name]
-        cntr = end_train-1
+        cntr = end_train
 
         println("Model: ", model_name)
         
         while cntr < size(X, 1)
-            if div(div(cntr-end_train, step), 10)== 0
-                println("Iteration: ", div(cntr-end_train, step))
-            end
+            # if div(div(cntr-end_train, step), 10)== 0
+            #     println("Iteration: ", div(cntr-end_train, step))
+            # end
             # @show typeof(coefs[model_name][1])
-            curr_coefs = model_fn(X[cntr-train_window:cntr, :], y[cntr-train_window:cntr])
+            curr_coefs = model_fn(X[cntr-train_window+1:cntr, :], y[cntr-train_window+1:cntr])
             coef_idx = div(cntr-end_train,step)+1
             coefs[model_name][coef_idx, :] .=  curr_coefs
             coef_dates[coef_idx] = df.date[cntr]
@@ -64,11 +71,8 @@ function run_models(i, df, config, train_ratio)
                 print("Curr_coefs: ", curr_coefs)
                 curr_preds = Vector{Float64}(undef, pred_cntr-cntr+1)
             else
-                curr_preds = predict(curr_coefs, X[cntr-1:pred_cntr, :])
+                curr_preds = predict(curr_coefs, X[cntr+1:pred_cntr, :])
             end
-            print("Curr_preds: ", pred_cntr-cntr)
-            println("Curr_preds: ", size(X[cntr:pred_cntr, :]))
-            println("Curr_preds: ", size(curr_preds))
             append!(results[model_name], curr_preds)
             cntr += step
         end
@@ -79,8 +83,8 @@ function run_models(i, df, config, train_ratio)
     end
     res_df = DataFrame(results)
     println("Res DF size", size(res_df))
-    println("Models size", size(df[end_train:size(X,1), :]))
-    res_df = hcat(res_df, df[end_train:size(X,1), :]; makeunique=true)
+    println("Models size", size(df[end_train+1:size(X,1), :]))
+    res_df = hcat(res_df, df[end_train+1:size(X,1), :]; makeunique=true)
 
     coefs_df = Dict(
         model_name => DataFrame(coefs[model_name], :auto) for model_name in keys(coefs)
@@ -143,9 +147,7 @@ if length(ARGS) == 3
         end
         train_ratio = parse(Float64, train_ratio)
     elseif isfile(config[:data][:train_file])
-        @info "Training Model using config file : $(config_file)"
-
-        @info "Training Model using config file and data from config file: $(config_file)"
+        @info "Training Model using config file  $(config_file) and data from config file: $(config_file)"
 
         
         out_fp = config[:data][:train_file][1:end-4] * "_cleaned.csv"
@@ -183,7 +185,6 @@ if length(ARGS) == 3
         # step = 0
     end
 
-    @show size(dfs)
     ##### Split Data into Train and Test #####
     # println("Train Ratio: ", typeof(train_ratio))
     # println("Size of dfs: ", typeof(size(dfs[1], 1)))

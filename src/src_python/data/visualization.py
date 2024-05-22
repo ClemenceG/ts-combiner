@@ -25,12 +25,16 @@ def apply_metrics_to_df(df, target_column, model_columns, metrics):
     """
     results = df.copy()
     for col in model_columns:
-        for metric_name, metric_func in metrics.items():
-            if isinstance(metric_func, list):  # For threshold-based metrics
-                threshold, func = metric_func
-                results[f'{col}_{metric_name}'] = func(results[target_column], results[col], threshold)
-            else:
-                results[f'{col}_{metric_name}'] = metric_func(results[target_column], results[col])
+        try:
+            for metric_name, metric_func in metrics.items():
+                if isinstance(metric_func, list):  # For threshold-based metrics
+                    threshold, func = metric_func
+                    results[f'{col}_{metric_name}'] = func(results[target_column], results[col], threshold)
+                else:
+                    results[f'{col}_{metric_name}'] = metric_func(results[target_column], results[col])
+        except:
+            print(f'Error calculating metrics for {col}')
+            continue
     return results
 
 def summarize_metrics(df, model_columns, metrics = [], threshold_suffixes=['above_'], error_suffix='error'):

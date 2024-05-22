@@ -42,13 +42,11 @@ def run_models(i, df, config, train_ratio):
             train_window = config["train_window"]
             assert train_window <= end_train, "Train window must be greater than 0"
 
-        print(f'Train ration: {train_window}')
+        # print(f'Train ration: {train_window}')
         print(f'End Train: {end_train}')
         assert step > 0, "Step must be greater than 0"
         tot_iters = int((n-end_train)/step)
         tot_preds = n-end_train-1
-
-        print(f'Running {tot_iters} iterations with {tot_preds} predictions')
 
         ### Data Prep for Training
         X, y = split_target(df)
@@ -80,35 +78,21 @@ def run_models(i, df, config, train_ratio):
             for cntr in range(end_train+1, n, step):
 
                 # Train Model
-                X_train, y_train = X.iloc[max((cntr -train_window), 0):cntr,:], y.iloc[max((cntr - train_window),0):cntr]
+                X_train, y_train = X.iloc[max((cntr+1 -train_window), 0):cntr,:], y.iloc[max((cntr+1 - train_window),0):cntr]
                 model.fit(X_train, y_train)
 
                 # Predict
                 pred_cntr = cntr + step if cntr + step <= n else n+1
                 X_test = X.iloc[cntr:pred_cntr,:]
                 preds = model.predict(X_test)
-                # print(f'X_test shape: {X_test.index[0]}')
-                # Save Coefficients)))
+                # print(f'First index: {X_test.index[0]}')
+
+                # Save Coefficients
                 idx = ((cntr-end_train)//step) -1
                 coefs[name][idx, :] = model.coef_
                 if len(coef_dates) != coefs[name].shape[0]:
                     coef_dates.append(X_train.index[-1])
-                # print(f'Preds shape: {preds.shape}') 
-                # print(f'pred_cntr - cntr: {pred_cntr- end_train}')
-                # print("Results results: ", len(results[name][cntr-end_train-1:(pred_cntr-cntr)-1]))  
-                # Save Results
-                # try :
-                #     print(f'cntr: {cntr-end_train-1}, pred_cntr: {pred_cntr-end_train-1}')
                 results[name][cntr-end_train-1:pred_cntr-end_train-1] = preds
-                # except Exception as e:
-                #     print(f'Error: {e}')
-                #     print(f'Name: {X_test.index}')
-                #     print(f'Preds shape: {preds}')
-                #     print(f'cntr: {cntr-end_train-1}, pred_cntr: {pred_cntr-end_train-1}')
-                #     print(f'Results: {len(results[name])}')
-                #     print(f'Results shape: {len(results[name][cntr-end_train-1:pred_cntr-end_train-1])}')
-                #     exit(1)
-                # cntr += step
 
             print("shape results: ", len(results[name]))
             print("shape coefs: ", coefs[name].shape)
@@ -131,8 +115,6 @@ def run_models(i, df, config, train_ratio):
             coefs_df.to_csv(f'{path}{i}_{k}_coefs.csv')
             print(f'{k} coefs saved to {path}{i}_{k}_coefs.csv')
         
-        print(f'Preds shape: {X.index[end_train+1:]}') 
-        print("Results results: ", len(results[name]))  
         # Store Results
         res_df = pd.DataFrame.from_dict(results)
         res_df['date'] = X.index[end_train+1:]
