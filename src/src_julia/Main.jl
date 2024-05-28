@@ -16,6 +16,20 @@ using Dates
 # using ScikitLearn
 # @sk_import linear_model: LinearRegression, Lasso, Ridge
 
+const model_functions = Dict(
+#     ## OLS Models
+    :backslash => (X, y) -> backslash(X, y),
+    :inverse => (X, y) ->inverse(X, y),
+    :glm => (X, y) -> glm(X, y),
+#     # :pseudo_inverse => (X, y) -> pinv(X' * X) * (X' * y),
+    :pseudo_inverse => (X, y) -> pseudo_inverse(X, y),
+    :cholesky_decomposition =>(X, y) -> cholesky_decomposition(X, y),
+    :qr_decomposition => (X, y) -> qr_decomposition(X, y),
+    :linear_constrained => (X, y) -> linear_constrained(X, y),
+)
+
+
+
 function run_models(i, df, config, train_ratio)
     ################## Extract Array and Target ##################
     X, y = split_target(df)
@@ -112,17 +126,6 @@ function run_models(i, df, config, train_ratio)
     println("Writing Results to ", path*string(i-1)*"julia_results.csv")
 end
 
-const model_functions = Dict(
-#     ## OLS Models
-    :backslash => (X, y) -> backslash(X, y),
-    :inverse => (X, y) ->inverse(X, y),
-    :glm => (X, y) -> glm(X, y),
-#     # :pseudo_inverse => (X, y) -> pinv(X' * X) * (X' * y),
-    :pseudo_inverse => (X, y) -> pseudo_inverse(X, y),
-    :cholesky_decomposition =>(X, y) -> cholesky_decomposition(X, y),
-    :qr_decomposition => (X, y) -> qr_decomposition(X, y),
-    :linear_constrained => (X, y) -> linear_constrained(X, y),
-)
 
 
 

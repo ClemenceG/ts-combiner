@@ -16,8 +16,11 @@ end
 function glm(X, y)
     return coef(lm(X, y)) 
 end
+# function pseudo_inverse(X, y)
+#     return pinv(X' * X) * (X' * y)
+# end
 function pseudo_inverse(X, y)
-    return pinv(X' * X) * (X' * y)
+    return pinv(X) * y
 end
 function cholesky_decomposition(X, y)
     return cholesky(Hermitian(X' * X)) \ (X' * y)
