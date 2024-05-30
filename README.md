@@ -159,7 +159,7 @@ The script will verify the existence of the specified YAML file and `experiment.
     ```
     or
     ```bash
-    ./run_experiment.sh config_files/multiple_models.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
+    ./run_experiment.sh config_files/julia_configs/julia_multiple.yaml config_files/multiple_models.yaml
     ```
 
 The script will verify the existence of the specified YAML file and `experiment.py`, then proceed to run the tuning script with the provided configuration. Results, including the tuned model and performance scores, will be saved to the paths specified in the YAML file.
