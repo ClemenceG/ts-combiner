@@ -1,24 +1,30 @@
 # final_training_testing.yaml
 
-name: 0_val
+# name: 20m
+name: m2_500_to_1000_with_noise
+
+
 
 data:
   # train_file: ./data/original/112023_012024_modeles_brutes.csv
   # train_file: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
-  train_file: ./data/synthetic_data/0_val.csv
-  # train_file: ./synthetic_data/m1_m2_inv_egal.csv
-  # train_file: ./synthetic_data/m2_500_to_1000_plus300.csv
-  # train_file: ./synthetic_data/m2_500_to_1000_with_noise.csv
-  # train_file: ./synthetic_data/perf_halfed_m2.csv
-  # train_file: ./synthetic_data/perf_m2_500_to_1000_plus300.csv
-  # train_file: ./synthetic_data/perf_m2_500_to_1000_with_noise.csv
-  # train_file: ./synthetic_data/perf_m2_with_noise.csv
+  # train_file: ./data/synthetic_data/0_val.csv
+  # train_file: ./data/synthetic_data/m1_m2_inv_egal.csv
+  # train_file: ./data/synthetic_data/m2_500_to_1000_plus300.csv
+  train_file: ./data/synthetic_data/m2_500_to_1000_with_noise.csv
+  # train_file: ./data/synthetic_data/perf_halfed_m2.csv
+  # train_file: ./data/synthetic_data/perf_m2_500_to_1000_plus300.csv
+  # train_file: ./data/synthetic_data/m1_m2_base.csv
+  # train_file: ./data/synthetic_data/perf_m2_500_to_1000_with_noise.csv
+  # train_file: ./data/synthetic_data/perf_m2_with_noise.csv
+  # train_file: ./data/synthetic_data/m1_m2_short.csv
 
 
-train_ratio: 0.7
+
+train_ratio: 0.1
 
 models:
-- lin_reg
+- coorddescent
 - ./config_files/ridge.yaml
 - ridge
 - ./config_files/lasso.yaml
@@ -28,12 +34,14 @@ models:
 execution:
   log: 1
 
-step: 0
-train_window: 0
+step: 24
+train_window: 48
 
 split_day: 0
 
-output_path: ./results/  # Directory to save the final trained model
+
+output_path: ./results/synthetic_data_results/  # Directory to save the final trained model
+# output_path: ./results/  # Directory to save the final trained model
 
 
   

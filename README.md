@@ -215,16 +215,15 @@ split_day: 0
 
 output_path: ./results/  # Directory to save the final trained model
 ```
-The test predictions are stored in: `./results/*filename*_*step*_*trainwindow*_*daysplit*/*idx*_*modelname*_results.csv`
+The test predictions are stored in: `./results/*filename*_*step*_*trainwindow*_*daysplit*/*idx*_[python/julia]_results.csv`
 The test coefficients are stored in: `./results/*filename*_*step*_*trainwindow*_*daysplit*/*idx*_*modelname*_coefs.csv`.
 
 
 ## Potential Source of Error:
 - Shell scripts need to be made executable
-=======
-# Electricity Demand Model Combination
 
-Initial commit built on the work of Jerome Emery
+
+*Initial commit built on the work of Jerome Emery*
 
 
 <!-- ### Steps to obtain clean the data:

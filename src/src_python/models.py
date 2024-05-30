@@ -2,6 +2,8 @@
 import numpy as np
 # from sklearn.base import BaseEstimator, RegressorMixin
 # from sklearn.utils.validation import check_X_y, check_array, check_is_fitted
+from data.utils import read_config, read_raw_data_csv, split_train_test, split_target
+import importlib
 
 class SimpleAverage():
     def __init__(self):
@@ -58,3 +60,27 @@ class PCR():
         # sigma[:4, :4] = np.diag(S)[:4, :4]
         # X_pca = U @ sigma
         # return X_pca @ self.coefs_
+
+
+models = {
+    "coorddescent": ("sklearn.linear_model", "LinearRegression", {'fit_intercept': [True, False]}),
+    "lasso": ("sklearn.linear_model", "Lasso", {'alpha': [0.1, 0.5, 1.0]}),
+    "ridge": ("sklearn.linear_model", "Ridge", {'alpha': [0.1, 0.5, 1.0]}),
+    "simple_avg": ("models", "SimpleAverage", {}),
+    "pcr": ("models", "PCR", {'n_components': [1, 2, 3]}),
+    # Add other models as needed with their hyperparameters
+}
+
+def get_model(name):
+    # Check if model is a yaml file
+    if name[-5:] == ".yaml":
+        model_config = read_config(name)
+        name = model_config['name']
+        module_name, class_name, params = models[name]
+        model = getattr(importlib.import_module(module_name), class_name)
+        model = model(**model_config['params']) 
+    else:
+        module_name, class_name, params = models[name]
+        model = getattr(importlib.import_module(module_name), class_name)
+        model = model()
+    return name, model, params

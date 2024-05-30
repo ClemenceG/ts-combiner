@@ -69,15 +69,16 @@ function run_models(i, df, config, train_ratio)
             #     println("Iteration: ", div(cntr-end_train, step))
             # end
             # @show typeof(coefs[model_name][1])
+
             curr_coefs = model_fn(X[cntr-train_window+1:cntr, :], y[cntr-train_window+1:cntr])
             coef_idx = div(cntr-end_train,step)+1
             coefs[model_name][coef_idx, :] .=  curr_coefs
             coef_dates[coef_idx] = df.date[cntr]
             
-            pred_cntr = if cntr + step > size(X, 1)
-                size(X, 1)
-            else 
+            pred_cntr = if cntr + step <= size(X, 1)
                 cntr + step
+            else 
+                size(X, 1)
             end
 
             if !isfinite(sum(curr_coefs))
