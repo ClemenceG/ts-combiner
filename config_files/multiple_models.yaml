@@ -1,7 +1,7 @@
 # final_training_testing.yaml
 
 # name: 20m
-name: m2_500_to_1000_with_noise
+name: perf_m2_500_plus_300
 
 
 
@@ -11,11 +11,12 @@ data:
   # train_file: ./data/synthetic_data/0_val.csv
   # train_file: ./data/synthetic_data/m1_m2_inv_egal.csv
   # train_file: ./data/synthetic_data/m2_500_to_1000_plus300.csv
-  train_file: ./data/synthetic_data/m2_500_to_1000_with_noise.csv
+  # train_file: ./data/synthetic_data/m2_500_to_1000_with_noise.csv
   # train_file: ./data/synthetic_data/perf_halfed_m2.csv
   # train_file: ./data/synthetic_data/perf_m2_500_to_1000_plus300.csv
   # train_file: ./data/synthetic_data/m1_m2_base.csv
   # train_file: ./data/synthetic_data/perf_m2_500_to_1000_with_noise.csv
+  train_file: ./data/synthetic_data/perf_m2_500_plus_300.csv
   # train_file: ./data/synthetic_data/perf_m2_with_noise.csv
   # train_file: ./data/synthetic_data/m1_m2_short.csv
 
