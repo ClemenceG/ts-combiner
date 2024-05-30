@@ -14,7 +14,7 @@ TRAIN_RATIO="$4"
 
 
 ####### JULIA #######
-TRAINING_SCRIPT_JULIA="src/src_julia/MAIN.jl"
+TRAINING_SCRIPT_JULIA="src/src_julia/Main.jl"
 if [ -f "$TRAINING_SCRIPT_JULIA" ]; then
     echo "Found Training script: $TRAINING_SCRIPT_JULIA"
 else
