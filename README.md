@@ -133,7 +133,7 @@ Verify that it reflects your experiment's specifics. -->
 **Run Both Julia & Python Experiments** by executing the Bash script with the YAML configuration file as an argument:
 
     ```bash
-    ./run_all_models.sh /path/to/your/config.yaml [path/to/data] [train_ratio]
+    ./run_all_models.sh /path/to/julia/config.yaml /path/to/python/config.yaml 
     ```
     Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
 
@@ -142,7 +142,7 @@ Verify that it reflects your experiment's specifics. -->
     ./run_all_models.sh config_files/julia_configs/julia_multiple.yaml config_files/multiple_models.yaml
     ```
 
-The script will verify the existence of the specified YAML file and `experiment.py`, then proceed to run the tuning script with the provided configuration. Results, including the tuned model and performance scores, will be saved to the paths specified in the YAML file.
+The script will verify the existence of the specified YAML files and training code. predictions for test set and coefficients will, will be saved to the paths specified in the YAML file.
 
 
 
@@ -151,18 +151,22 @@ The script will verify the existence of the specified YAML file and `experiment.
     ```bash
     ./run_exps_python.sh /path/to/your/config.yaml [path/to/data] [train_ratio]
     ```
+
     Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
 
-    Example: 
+    Example:
+    
     ```bash
     ./run_exps_python.sh config_files/multiple_models.yaml
     ```
+
     or
+
     ```bash
     ./run_exps_python.sh config_files/multiple_models.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
     ```
 
-The script will verify the existence of the specified YAML file and `experiment.py`, then proceed to run the tuning script with the provided configuration. Results, including the tuned model and performance scores, will be saved to the paths specified in the YAML file.
+The script will verify the existence of the specified YAML files and training code. predictions for test set and coefficients will, will be saved to the paths specified in the YAML file.
 
 **Run Julia Experiments** by executing the Bash script with the YAML configuration file as an argument:
 ```bash
