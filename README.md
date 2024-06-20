@@ -31,7 +31,7 @@
     - `notebooks/2_coef_analysis.ipynb`: coeficient visualizations - Python
 
 
-## Data Format
+## Input Data Format
 ```csv
 date,BQ,model_1, model_2,...,model_n, col_to_drop_1, ...
 202311030000,204324,34214,...,34214,abc, ...
@@ -107,7 +107,7 @@ Replace placeholder paths and parameters with those relevant to your experiment.
 
 3. **Run the tuning** by executing the Bash script with the YAML configuration file as an argument:
 
-    ```bash
+    ```
     ./run_tuning.sh /path/to/your/config.yaml
     ```
 
@@ -132,14 +132,14 @@ hyperparameters:
 Verify that it reflects your experiment's specifics. -->
 **Run Both Julia & Python Experiments** by executing the Bash script with the YAML configuration file as an argument:
 
-    ```bash
+    ```
     ./run_all_models.sh /path/to/julia/config.yaml /path/to/python/config.yaml 
     ```
     Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
 
     Example: 
-    ```bash
-    ./run_all_models.sh config_files/julia_configs/julia_multiple.yaml config_files/multiple_models.yaml
+    ```
+    ./run_all_models.sh config_files/julia_multiple.yaml config_files/python_multiple.yaml
     ```
 
 The script will verify the existence of the specified YAML files and training code. predictions for test set and coefficients will, will be saved to the paths specified in the YAML file.
@@ -148,45 +148,41 @@ The script will verify the existence of the specified YAML files and training co
 
 **Run Python Experiments** by executing the Bash script with the YAML configuration file as an argument:
 
-    ```bash
+    ```
     ./run_exps_python.sh /path/to/your/config.yaml [path/to/data] [train_ratio]
     ```
-
     Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
 
     Example:
-    
-    ```bash
+    ```
     ./run_exps_python.sh config_files/multiple_models.yaml
     ```
-
     or
-
-    ```bash
-    ./run_exps_python.sh config_files/multiple_models.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
+    ```
+    ./run_exps_python.sh config_files/python_multiple.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
     ```
 
 The script will verify the existence of the specified YAML files and training code. predictions for test set and coefficients will, will be saved to the paths specified in the YAML file.
 
 **Run Julia Experiments** by executing the Bash script with the YAML configuration file as an argument:
-```bash
-    ./run_exps_julia.sh /path/to/your/config.yaml [path/to/data] [train_ratio]
-    ```
-    Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
-    Replace `flag` by 0 or 1: 0 if one model ran, 1 if multiple models ran.
+```
+  ./run_exps_julia.sh /path/to/your/config.yaml [path/to/data] [train_ratio]
+  ```
+  Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
+  Replace `flag` by 0 or 1: 0 if one model ran, 1 if multiple models ran.
 
-    Example: 
-    ```bash
-    ./run_exps_julia.sh config_files/julia_configs/julia_multiple.yaml data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
-    ```
-    or
-    ```bash
-    ./run_exps_julia.sh config_files/julia_configs/julia_multiple.yaml
-    ```
-    or from folder: ```/src/src_julia/```
-    ```bash
-    julia Main.jl ../../config_files/julia_configs/julia_multiple.yaml ../../data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN_clean.csv .99
-    ```
+  Example: 
+  ```
+  ./run_exps_julia.sh config_files/julia_multiple.yaml data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
+  ```
+  or
+  ```
+  ./run_exps_julia.sh config_files/julia_multiple.yaml
+  ```
+  or from folder: ```/src/src_julia/```
+  ```
+  julia Main.jl ../../config_files/julia_multiple.yaml ../../data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN_clean.csv .99
+  ```
 
 The script will verify the existence of the specified YAML file and `Main.jl`, then proceed to run the tuning script with the provided configuration. Results, including the tuned model and performance scores, will be saved to the paths specified in the YAML file.
 
@@ -194,7 +190,7 @@ The script will verify the existence of the specified YAML file and `Main.jl`, t
 **YAML Format**
 
 With the following format for config file:
-```yaml
+```
 name: exp_name
 
 data: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
@@ -232,7 +228,7 @@ The test coefficients are stored in: `./results/*filename*_*step*_*trainwindow*_
 
 <!-- ### Steps to obtain clean the data:
 Run shell script from command line:
-```bash
+```
 ./process_raw_data.sh /path/to/raw_data.csv [train_ratio]
 ```
 `[train_ration]` is an optional argument to split data into a train and test set. Set to a float between 0 and 1, e.g. 0.8.

@@ -1,8 +1,0 @@
-
-project_name: lin_constrained_highs
-
-model:
-  # module: Models  # Example: module where the model class is defined
-  name: linear_constrained  # Example: model class name
-
-# hyperparameters:  null

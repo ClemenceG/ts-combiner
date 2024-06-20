@@ -5,6 +5,8 @@ import numpy as np
 from data.utils import read_config, read_raw_data_csv, split_train_test, split_target
 import importlib
 
+
+### Simple Average ###
 class SimpleAverage():
     def __init__(self):
         pass
@@ -22,65 +24,127 @@ class SimpleAverage():
         # check_is_fitted(self)
         # X = check_array(X)
         return X.values @ self.coef_
-from sklearn.linear_model import LinearRegression
+    
+
+### PCR ###
+from sklearn.linear_model import LinearRegression, Lasso, Ridge
 from sklearn.decomposition import PCA
 
+
 class PCR():
-    def __init__(self, n_components = 4):
+    def __init__(self, n_components = 4, fit_intercept=True, lasso=False, ridge=False):
         self.n_components = n_components
-        # self.pca = skd.PCA(n_components)
+        self.fit_intercept = fit_intercept
+        self.lasso = lasso
+        self.ridge = ridge
+
+        self.intercept_ = None
+        self.mean_ = None
         self.coef_ = None
+        pass
     
     def fit(self, X, y):
         k = min(self.n_components, X.shape[1])
+
         self.pca =  PCA(k)
-        self.lin = LinearRegression()
-
         X_transformed = self.pca.fit_transform(X.values) # centers and scales
+        pca_components = self.pca.components_
+
+        if self.lasso:
+            self.lin = Lasso(fit_intercept=self.fit_intercept)
+        elif self.ridge:
+            self.lin = Ridge(fit_intercept=self.fit_intercept)
+        else:
+            self.lin = LinearRegression(fit_intercept=self.fit_intercept)
+
         self.lin.fit(X_transformed, y)
+
+        self.mean = np.mean(X, axis=0)
+        self.coef_ = pca_components.T @ self.lin.coef_
+        self.intercept_ = self.lin.intercept_
+
         return self
-
-        # X_centered = X - self.means_
-        # # print(np.min(X_centered, axis=0))
-        # # print(np.mean(X_centered, axis=0))
-        # U, S, Vt = np.linalg.svd(X_centered, full_matrices=True)
-        # sigma = np.zeros((n, m), dtype=float)
-        # sigma[:4, :4] = np.diag(S)[:4, :4]
-        # X_pca = U @ sigma
-        # self.coefs_ = np.linalg.pinv(X_pca) @ y
-
 
     
     def predict(self, X):
-        X_pca = self.pca.transform(X)
-        return self.lin.predict(X_pca)
-        # X_centered = X - self.means_
-        # U, S, Vt = np.linalg.svd(X_centered, full_matrices=True)
-        # sigma = np.zeros(X_centered.shape, dtype=float)
-        # sigma[:4, :4] = np.diag(S)[:4, :4]
-        # X_pca = U @ sigma
-        # return X_pca @ self.coefs_
+        X_centered = X - self.mean
+        return X_centered @ self.coef_ + self.intercept_
 
+    
+class SVD_LR():
+    def __init__(self, n_components = 4, fit_intercept=True, weighting lasso=False, ridge=False):
+        self.coef_ = None
+        self.intercept_ = None
+        self.n_components = n_components
+        self.fit_intercept = fit_intercept
+        self.lasso = lasso
+        self.ridge = ridge
+        pass
+
+
+    def fit(self, X, y):
+        self.n_components = min(self.n_components, X.shape[1])
+
+        self.mean_ = np.mean(X, axis=0)
+        X.values -= self.mean_
+
+        _, _, vt = np.linalg.svd(X, full_matrices=False, compute_uv=True)
+        vt = vt[:self.n_components]
+        pcs = X @ vt.T
+
+        if self.lasso:
+            lin = Lasso(fit_intercept=self.fit_intercept)
+        elif self.ridge:
+            lin = Ridge(fit_intercept=self.fit_intercept)
+        else:
+            lin = LinearRegression(fit_intercept=self.fit_intercept)
+        lin.fit(pcs, y)
+
+        self.coef_ = vt.T @ lin.coef_
+        self.intercept_ = lin.intercept_
+        return self
+    
+    def predict(self, X):
+        return (X - self.mean_) @ self.coef_ + self.intercept_
+
+
+
+### Pinv ###
+class Pinv():
+    def __init__(self):
+        self.coef_ = None
+        return self
+    
+    def fit(self, X, y):
+        self.coef_ = np.linalg.pinv(X.values) @ y
+        return self
+    
+    def predict(self, X):
+        return X.values @ self.coef_
+    
 
 models = {
-    "coorddescent": ("sklearn.linear_model", "LinearRegression", {'fit_intercept': [True, False]}),
-    "lasso": ("sklearn.linear_model", "Lasso", {'alpha': [0.1, 0.5, 1.0]}),
-    "ridge": ("sklearn.linear_model", "Ridge", {'alpha': [0.1, 0.5, 1.0]}),
-    "simple_avg": ("models", "SimpleAverage", {}),
-    "pcr": ("models", "PCR", {'n_components': [1, 2, 3]}),
-    # Add other models as needed with their hyperparameters
+    "coorddescent": ("sklearn.linear_model","LinearRegression"),
+    "lasso": ("sklearn.linear_model","Lasso"),
+    "ridge": ("sklearn.linear_model","Ridge"),
+    "simple_avg": ("models","SimpleAverage"),
+    "pcr": ("models","PCR"),
+    "svd_lr": ("models","SVD_LR"),
 }
+
+def get_weighting(lambda_, n):
+    assert 0 < lambda_ <= 1.0, "Lambda must be between 0 and 1.0"
+    w = np.power(np.full(n, lambda_), np.arange(n, 0, -1)) 
+    return w
 
 def get_model(name):
     # Check if model is a yaml file
     if name[-5:] == ".yaml":
         model_config = read_config(name)
         name = model_config['name']
-        module_name, class_name, params = models[name]
+        module_name, class_name = models[name]
         model = getattr(importlib.import_module(module_name), class_name)
-        model = model(**model_config['params']) 
     else:
-        module_name, class_name, params = models[name]
+        module_name, class_name = models[name]
         model = getattr(importlib.import_module(module_name), class_name)
-        model = model()
-    return name, model, params
+    return model

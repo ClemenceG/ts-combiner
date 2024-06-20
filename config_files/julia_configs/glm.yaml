@@ -1,8 +1,0 @@
-
-project_name: glm
-
-model:
-  # module: Models  # Example: module where the model class is defined
-  name: glm  # Example: model class name
-
-# hyperparameters:  null

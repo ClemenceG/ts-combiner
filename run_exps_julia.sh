@@ -11,7 +11,7 @@ CONFIG_FILE="$1"
 DATA_FILE="$2"
 TRAIN_RATIO="$3"
 
-TRAINING_SCRIPT="src/src_julia/MAIN.jl"
+TRAINING_SCRIPT="src/src_julia/run_models.jl"
 # Check if the tuning.py script exists
 if [ -f "$TRAINING_SCRIPT" ]; then
     echo "Found Training script: $TRAINING_SCRIPT"

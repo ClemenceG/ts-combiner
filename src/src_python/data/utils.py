@@ -5,21 +5,13 @@ from datetime import datetime
 from sklearn.model_selection import TimeSeriesSplit
 
 
-def read_raw_data_csv(fn, drop_cols:List[str] = ['Unnamed: 6'], verbose=True) -> pd.DataFrame:
+def read_raw_data_csv(fn, drop_cols:List[str], verbose=True) -> pd.DataFrame:
     """
     Returns: one dataframe target and input columns
     """
     log_messages = f'Loading file: {fn}\n'
     df = pd.read_csv(fn)
     
-    drop_cols.append('timestamp')
-    for col in drop_cols:
-        if col in df.columns:
-            print(f'Dropping {col}')
-            df.drop(col, axis=1, inplace=True) 
-        else:
-            print(f'{col} not found in column names')
-        print(f'Columns: {df.columns}')
     temp_date = df.iloc[0]['date']
 
 
@@ -37,6 +29,8 @@ def read_raw_data_csv(fn, drop_cols:List[str] = ['Unnamed: 6'], verbose=True) ->
             except ValueError as e:
                 print('Invalid datetime format: must be %Y%m%d%H%M, %Y-%m-%d %H:%M or %Y-%m-%d %H:%M:%S')
                 exit()
+
+    df = _drop_cols(df, drop_cols)
 
     log_messages += '------------------------\n'
     log_messages += f'Initial Count: {df.shape[0]}\n'
@@ -69,11 +63,28 @@ def read_raw_data_csv(fn, drop_cols:List[str] = ['Unnamed: 6'], verbose=True) ->
     if verbose:
         print(log_messages)
     return df
+
+def _drop_cols(df, drop_cols):
+    drop_cols.append('timestamp')
+    drop_cols.append('Unnamed: 0')
+    drop_cols.append('Unnamed: 6')
+    for col in drop_cols:
+        if col in df.columns:
+            print(f'Dropping {col}')
+            df.drop(col, axis=1, inplace=True) 
+        else:
+            print(f'{col} not found in column names')
+    print(f'Columns: {df.columns}')
+    return df
 import yaml
+
+
 def read_config(config_file:str) -> dict:
     with open(config_file, 'r') as file:
         config = yaml.safe_load(file)
     return config
+
+
 def split_target(df, target='BQ'):
     assert df is not None, "DataFrame is None."
     assert target in df.columns, f"'{target}' column is not present in the DataFrame."
@@ -81,7 +92,8 @@ def split_target(df, target='BQ'):
     X = df.drop(columns=[target])  # Features DataFrame
     
     if 'timestamp' in X.columns: X = X.drop('timestamp', axis=1)
-
+    if 'date' in X.columns: X = X.drop('date', axis=1)
+    
     y = df[target]  # Target Series
     
     assert X.shape[0] == y.shape[0], f'Shape mismatch: X:{X.shape[1]}, y:{y.shape[0]}'

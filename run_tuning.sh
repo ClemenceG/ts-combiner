@@ -13,7 +13,7 @@ RATIO="$3"
 
 # Path to the tuning.py script
 # TUNING_SCRIPT="src/pipeline_sklearn/tuning.py"
-TUNING_SCRIPT="src/tuning.py"
+TUNING_SCRIPT="src/src_python/tuning.py"
 
 # Check if the YAML configuration file exists
 if [ -f "$CONFIG_FILE" ]; then
@@ -33,7 +33,7 @@ fi
 
 # Run the tuning.py script with the YAML configuration file
 echo "Running tuning script with configuration..."
-python3 "$TUNING_SCRIPT" "$CONFIG_FILE" "$DATA_FILE" "$RATIO"
+python "$TUNING_SCRIPT" "$CONFIG_FILE" "$DATA_FILE" "$RATIO"
 
 # Check if the tuning script ran successfully
 if [ $? -eq 0 ]; then

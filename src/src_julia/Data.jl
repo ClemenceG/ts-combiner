@@ -1,51 +1,7 @@
 module DataPreprocessing
 using DataFrames, CSV, Dates
-export prep_data, synthetic_processing!, split_train_test, split_target
+export synthetic_processing!, split_train_test, split_target
 
-function prep_data(filename::String)
-    # Open CSV
-    raw_df = CSV.read(filename, DataFrame)
-
-    # Drop rows with missing values
-    select!(raw_df, [k for (k,v) in pairs(eachcol(raw_df)) if !all(ismissing, v)])
-    
-    dropmissing!(raw_df)
-    println(last(raw_df, 5))
-    
-    # Convert :date col to datetime  
-    if typeof(raw_df[:, :date]) == Int
-        raw_df[!, :date] = string.(raw_df[!, :date])
-    end
-    
-    print(typeof(raw_df[:, :date]))
-    
-    if typeof(raw_df[:, :date]) != Vector{DateTime}
-        raw_df[!,:date]= _time_parser.(raw_df[!,:date])
-    end
-
-    # Column direction cleaning
-    df = _drop_cols(raw_df)
-#     df = select(df, Not([:y])) #################################### DROPPING Y
-    
-
-    # Split target vs features
-    # target_column = :BQ
-    # df_X = select(df, Not([target_column]))
-    # y = df[!, target_column]
-        # # Extract features for calculations
-    # X = Array{Float64, 2}(select(df_X, Not([:date])))
-
-    println(first(df, 5))
-    # println(last(df, 5))
-
-
-    println("Column Names :", names(df))
-    start_datetime = df[1, :date]
-    end_datetime = last(df[!, :date])
-    day_cnt = size(df)[1]/24
-    println("Start Date: $start_datetime \nEnd Date: $end_datetime \nTotal Days: $day_cnt\n")
-    return df
-end
 
 function _time_parser(date)
     for fmt in ["yyyy-mm-dd HH:MM:SS", "yyyymmddMMSS", 
@@ -60,7 +16,8 @@ function _time_parser(date)
     println("Datetime str format off: ", date)
     return date # Or another appropriate default
 end
-function _drop_cols(raw_df)
+
+function _drop_cols(raw_df, addi_cols_to_drop::Vector{Symbol})
     for cols_to_drop in [[:timestamp], [:Column26, :Column27, :residus_POND, :POND], 
             [:timestamp, :date, :Column7], 
             [:POND, :residus_POND]]
@@ -68,6 +25,15 @@ function _drop_cols(raw_df)
             df = select(raw_df, Not(cols_to_drop))
             return df
         catch
+            continue
+        end
+    end
+    for col in addi_cols_to_drop
+        try
+            df = select(raw_df, Not(col))
+            return df
+        catch
+            println("Column not found: ", col)
             continue
         end
     end
@@ -124,31 +90,7 @@ function split_train_test(df::DataFrame, train_ratio::Float64; store::Bool=false
     return Dict("train" => train, "test" => test)
 end
 
-function split_target(df::DataFrame, target::String="BQ")
-    @assert !isnothing(df) "DataFrame is None."
-    @assert target in names(df) "The column '$target' is not present in the DataFrame."
 
-    # Features DataFrame
-
-    X = select(df, Not(["date", target]))  # Select all columns except 'target'
-    
-    # If 'timestamp' column exists, drop it from X
-    if :timestamp in names(X)
-        select!(X, Not(:timestamp))  # Modify X in-place
-    end
-
-    # Target Series
-    y = df[:, target]
-    # Split target vs features)
-    # y = df[!, target_column]
-    # Extract features for calculations
-    X = Array{Float64, 2}(X)
-
-    # Assert to check if the number of rows in X and y are equal
-    @assert size(X)[1] == size(y)[1] "Shape mismatch: X has $(size(X)[1]) columns, y has $(size(y)[1]) elements."
-
-    return X, y
-end
 
 end
 
