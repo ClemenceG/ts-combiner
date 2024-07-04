@@ -20,49 +20,36 @@ using .MyModels
 #     :qr_decomposition => qr_decomposition,
 #     :linear_constrained => linear_constrained
 # )
-
+    
 
 
 function load_data_and_config(config_file::String, data_file::String="")
-    out_fp = ""
     if !isempty(data_file)
-        println("Training Model using config file: $config_file")
-        config = read_config(config_file)
-        println(data_file)
-        drop_cols = haskey(config, :drop_columns) ? push!(config[:drop_columns], "Unnamed: 6") : ["Unnamed: 6"]
-        println(drop_cols)
-        df = extract_df_from_csv(data_file, drop_cols=Symbol.(drop_cols))
-        
-        if endswith(data_file, ".csv")
-            out_fp = data_file[1:end-4]
-        end
-
-        train_ratio = try
-            parse(Float64, config[:train_ratio])
-        catch
-            println("Train/Test ratio not provided, only cleaning")
-            0.8
-        end
-        
-        @assert 0 <= train_ratio <= 1 "Train Ratio must be between 0 and 1"
-        println("Splitting $data_file into train/test data with train ratio $train_ratio")
-    end
-
-    if isempty(config_file)
+        @info "Data file provided: $data_file\n"
+        @info "Config file provided: $config_file\n"
+        config = read_config(config_file)     
+        # if endswith(data_file, ".csv")
+        #     out_fp = data_file[1:end-4]
+        # end        
+        config[:data][:train_file] = data_file
+    elseif isempty(config_file)
         println("Specify accessible data file")
         error("Configuration file not found")
+    else
+        @info "Config file provided: $config_file\n"
+        config = read_config(config_file)
     end
-    
-    println("Training Model using config file: $config_file")
-    config = read_config(config_file)
-    if !isempty(out_fp)
-        config[:output_path] = out_fp
-    end
-    println(config)
-    train_file = config[:data][:train_file]
-    println(config[:data])
-    drop_cols = haskey(config, :drop_columns) ? config[:drop_columns] : String[]
+
+
+    # if !isempty(out_fp)
+    #     config[:output_path] = out_fp
+    # end
+
+    drop_cols = haskey(config, :drop_columns) ? push!(config[:drop_columns], "Unnamed: 6") : ["Unnamed: 6"]
     println(drop_cols)
+
+    train_file = config[:data][:train_file]
+    println(train_file)
 
     if haskey(config[:data], :test_file)
         test_file = config[:data][:test_file]
@@ -73,6 +60,7 @@ function load_data_and_config(config_file::String, data_file::String="")
         df = vcat(data_dict[:train], data_dict[:test])
         train_ratio = size(data_dict[:train], 1) / size(df, 1)
     elseif haskey(config, :train_ratio)
+        println()
         df = extract_df_from_csv(train_file, drop_cols=Symbol.(drop_cols))
         train_ratio = config[:train_ratio]
     else
@@ -86,15 +74,20 @@ end
 function get_data_splits(df::DataFrame, config::Dict)
     if haskey(config, :split_day)
         split_day = config[:split_day]
+
         if split_day isa Int && split_day > 0
+            println("Splitting data into $split_day groups")
             group_hr = div.(Dates.hour.(df[!, :date]), split_day)
             dfs = [df[group_hr .== i, :] for i in 0:div(24, split_day)-1]
         elseif split_day == "peak"
+            println("Splitting data into peak hours")
             peaks = [[6, 7, 8, 9], [10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21], [22, 23, 0, 1, 2, 3, 4, 5]]
             dfs = [df[hour.(df[!, :date]) .∈ peak, :] for peak in peaks]
         else
+            println("Invalid split day, Splitting data into one group")
             dfs = [df]
         end
+        println("Unique hours in each group: ", [unique(hour.(df[!, :date])) for df in dfs])
     else
         dfs = [df]
     end
@@ -133,25 +126,27 @@ function store_coefs_results(coefs, results, config, coef_dates, results_dates, 
 
     cols = filter(c -> c != get(config, :target, "BQ") && c != "date", names(df))
     push!(cols, "intercept")
-    print(cols)
     
-    path = joinpath(config[:output_path], "$(config[:name])_$(config[:step])_$(config[:train_window])_$(config[:split_day])/")
+    split_str = haskey(config[:data], :test_file) ? "$(config[:data][:test_file])" : "$(config[:train_ratio])"
+    path = joinpath(config[:output_path], "$(config[:name])_$(split_str)_$(config[:train_window])_$(config[:step])_$(config[:split_day])/")
     isdir(path) || mkdir(path)
-
-    println("STORING", cols)
+    println("------------------------------\n------------------------------\nColumns: ", cols)
     for (model_name, model_coefs) in coefs
         coefs_df = DataFrame(model_coefs, cols)
         coefs_df[:, :date] = coef_dates
-        println("COEFS", model_name, size(coefs_df))
         CSV.write(joinpath(path, "$(i-1)_$(model_name)_coefs.csv"), coefs_df)
+        println("------------------------------\nCoefs stored for: ", model_name, size(coefs_df))
+        println(first(coefs_df, 5))
+        println("$(model_name) coefs saved to $(path)/$(i-1)_$(model_name)_coefs.csv")
     end
-    println("RESULTS")
+
     res_df = DataFrame(results)
-    # res_df[:, :date] = results_dates
     res_df = hcat(last(df, size(res_df, 1)), res_df)
     @show first(res_df, 5)
     CSV.write(joinpath(path, "$(i-1)_julia_results.csv"), res_df)
+    @info "Results saved to $(path)/$(i-1)_julia_results.csv"
 end
+
 
 function get_model_attrbs(name, X, y, config)
     if typeof(name) <: String
@@ -179,30 +174,35 @@ end
 
 function run_models(i, df, config, train_ratio)
     target = get(config, :target, "BQ")
-
     X, y = split_target(df, target)
     n = size(X, 1)
+    
+
     end_train = Int(floor(n * train_ratio))
+    println("Running for $n rows\nEnd train: $end_train")
+
     step = config[:step] <= 0 ? n - end_train + 1 : config[:step]
     train_window = config[:train_window] <= 0 ? n : config[:train_window]
+
+    
 
     coefs = Dict{Symbol, Matrix{Float64}}()
     results = Dict{Symbol, Vector{Float64}}()
     coef_dates = Vector{DateTime}()
 
     for name in config[:models]
+        println("Running model: $name")
         run_name, model_fn, params = get_model_attrbs(name, X, y, config)
-        if get(config, :run, false)
+        if get(config, :run, true)
             results[run_name], coefs[run_name], coef_dates = run_train_test(model_fn, df, X, y, params, step, train_window, end_train)
+            println("$name model done")
         end
-
     end
-
     results_dates = df[end_train+1:end, :date]
 
-   
-
-    store_coefs_results(coefs, results, config, coef_dates, results_dates, df, i)
+    if get(config, :run, true) 
+        store_coefs_results(coefs, results, config, coef_dates, results_dates, df, i)
+    end
 end
 
 function tune_model(model_name, params, X, y)

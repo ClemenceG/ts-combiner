@@ -54,30 +54,52 @@ def summarize_df(df):
     display(pres_summary)
     return summary.drop("count", axis=0)
 
-    
-def apply_metrics_to_df(df, target_column, model_columns, metrics):
-    """
-    Apply specified metrics to model columns in relation to a target column in a DataFrame.
+import numpy as np
 
-    Parameters:
-    - df: pandas DataFrame containing the target and model columns.
-    - target_column: string, the name of the target column in df.
-    - model_columns: list of strings, the names of the model columns to calculate metrics for.
-    - metrics: dictionary where keys are metric names and values are functions that take actual and predicted values.
-    """
+def calculate_error(actual, predicted):
+    return predicted - actual
+
+def calculate_abs_error(actual, predicted):
+    return np.abs(calculate_error(actual, predicted))
+
+def calculate_sqr_error(actual, predicted):
+    return np.square(calculate_abs_error(actual, predicted))
+
+def calculate_above_threshold(actual, predicted, threshold):
+    return calculate_abs_error(actual, predicted) > threshold
+
+def calculate_abs_percent_error(actual, predicted):
+    return calculate_abs_error(actual, predicted)/actual       
+    
+metrics = {
+    'error': calculate_error,
+    'abs_error': calculate_abs_error,
+    'sqr_error': calculate_sqr_error,
+    'ap_error': calculate_abs_percent_error,
+    'above_700': [700, calculate_above_threshold],
+    'above_900': [900, calculate_above_threshold]
+}
+
+def apply_metrics_to_df(df, target_column, model_columns, metrics=metrics):
+
     results = df.copy()
+    curr = {}
     for col in model_columns:
         try:
             for metric_name, metric_func in metrics.items():
                 if isinstance(metric_func, list):  # For threshold-based metrics
                     threshold, func = metric_func
-                    results[f'{col}_{metric_name}'] = func(results[target_column], results[col], threshold)
+                    curr[f'{col}_{metric_name}'] = func(results[target_column], results[col], threshold)
                 else:
-                    results[f'{col}_{metric_name}'] = metric_func(results[target_column], results[col])
+                    curr[f'{col}_{metric_name}'] = metric_func(results[target_column], results[col])
         except:
             print(f'Error calculating metrics for {col}')
             continue
+    curr = pd.DataFrame(curr)
+    results = pd.concat([results, curr], axis=1)
     return results
+
+
 
 def summarize_metrics(df, model_columns, metrics = [], threshold_suffixes=['above_'], error_suffix='error'):
     summary = {}

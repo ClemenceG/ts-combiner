@@ -1,18 +1,18 @@
 # final_training_testing.yaml
 
-name: 20m
+name: 20mtest
 # name: m2_500_to_1000_with_noise
 
 
 data:
   # train_file: ./data/original/112023_012024_modeles_brutes.csv
-  train_file: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
+  # train_file: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
   # train_file: ./data/synthetic_data/0_val.csv
   # train_file: ./data/synthetic_data/m1_m2_inv_egal.csv
   # train_file: ./data/synthetic_data/m2_500_to_1000_plus300.csv
   # train_file: ./data/synthetic_data/m2_500_to_1000_with_noise.csv
   # train_file: ./data/synthetic_data/perf_halfed_m2.csv
-  # train_file: ./data/synthetic_data/perf_m2_500_to_1000_plus300.csv
+  train_file: ./data/synthetic_data/perf_m2_500_to_1000_plus300.csv
   # train_file: ./data/synthetic_data/m1_m2_base.csv
   # train_file: ./data/synthetic_data/perf_m2_500_to_1000_with_noise.csv
   # train_file: ./data/synthetic_data/perf_m2_with_noise.csv
@@ -25,11 +25,11 @@ data:
 run: True
 
 train_ratio: .7
+train_window: 48
 
 step: 24
-train_window: 0
 
-split_day: 0
+split_day: -1
 
 
 models:
@@ -57,14 +57,14 @@ models:
     name: qr_decomposition
     params:
       fit_intercept: True
-- lin_constrained_highs:
-    name: linear_constrained
-    params:
-      fit_intercept: False
-- lin_constrained_highsintercept:
-    name: linear_constrained
-    params:
-      fit_intercept: True
+# - lin_constrained_highs:
+#     name: linear_constrained
+#     params:
+#       fit_intercept: False
+# - lin_constrained_highsintercept:
+#     name: linear_constrained
+#     params:
+#       fit_intercept: True
 # - ../../config_files/julia_configs/glm.yaml
 # - ../../config_files/julia_configs/backslash.yaml
 # - ../../config_files/julia_configs/lin_sconstrained_highs.yaml

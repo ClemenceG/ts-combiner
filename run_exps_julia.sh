@@ -31,8 +31,6 @@ fi
 
 
 # # Split the data, train/test
-echo "Splitting data at: $DATA_FILE at $TRAIN_RATIO"
-echo "Cleaning data, potentially cleaning..."
 julia "$TRAINING_SCRIPT" "$CONFIG_FILE" "$DATA_FILE" "$TRAIN_RATIO"
 
 # Path to the tuning.py script

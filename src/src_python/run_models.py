@@ -13,70 +13,65 @@ from sklearn.model_selection import GridSearchCV
 
 def load_data_and_config(config_file, data_file=''):
     out_fp = ''
-    if not(data_file == ''):        
-        print(f'Training Model using config file : {config_file}')
+    if not(data_file == ''):
+        print(f'Data file provided: {data_file}')   
+        print(f'Config file provided: {config_file}')    
         config = read_config(config_file)
-        print(data_file)
-        drop_cols = (config['drop_columns'].append('Unnamed: 6')) if 'drop_columns' in config.keys() else ['Unnamed: 6']
-        print(drop_cols)
-        df = read_raw_data_csv(data_file, drop_cols = drop_cols)
-        if data_file[-4:] == '.csv':
-            out_fp = data_file[:-4]
-
-
-        if train_ratio == '':
-            print(f'Train/Test ratio not provided, only cleaning')
-            train_ratio = .8
-        else:
-            train_ratio = float(train_ratio)
-            assert train_ratio <= 1 and train_ratio >= 0, "Train Ratio must be between 0,1"
-            print(f'Splitting {data_file} into train/test data with train ratio {train_ratio}') 
-
-    if config_file == '':
+        config['data']['train_file'] = data_file
+    elif config_file == '':
         print("Specify accessible data file")
         print(f'{sys.argv[1]} not found')
         sys.exit(1)
+    else:
+        print(f'Config file provided: {config_file}')    
+        config = read_config(config_file)
     
-    print("Training Model using config file :", config_file)
-    config = read_config(config_file)
-    if out_fp != '': config['output_path'] = out_fp
+    # if out_fp != '': config['output_path'] = out_fp
 
-    train_file = config['data']['train_file']
     
-    drop_cols = config['drop_columns'] if 'drop_columns' in config.keys() else []
+    drop_cols = config['drop_columns'].append('Unnamed: 6') if 'drop_columns' in config.keys() else ['Unnamed: 6']
     print(drop_cols)
 
+    train_file = config['data']['train_file']
+
     if 'test_file' in config.keys():
-        test_file = config['data']['test_file']
-        data_dict = {"train": read_raw_data_csv(train_file, drop_cols=drop_cols), "test": read_raw_data_csv(test_file, drop_cols=drop_cols)}
-        df = pd.concat([data_dict['train'], data_dict['test']], axis=1)
-        train_ratio = data_dict['train'].shape[0] / df.shape[0]
-    elif 'train_ratio' in config.keys():
-        df = read_raw_data_csv(train_file, drop_cols=drop_cols)
-        train_ratio = float(config['train_ratio'])
+        train_df = read_raw_data_csv(train_file, drop_cols=drop_cols), 
+        test_df = read_raw_data_csv(config['data']['test_file'], drop_cols=drop_cols)
+        df = pd.concat([train_df, test_df], axis=1)
+        train_ratio = train_df.shape[0] / df.shape[0]
     else:
         df = read_raw_data_csv(train_file, drop_cols=drop_cols)
-        train_ratio = 0.8
-    
+
+        train_ratio =  float(config['train_ratio']) if 'train_ratio' in config.keys() else 0.8
+        assert train_ratio <= 1 and train_ratio >= 0, "Train Ratio must be between 0,1"
+        print(f'Splitting {data_file} into train/test data with train ratio {train_ratio}') 
+        # train_ratio = float(config['train_ratio'])
+        config['train_ratio'] = train_ratio
+
+    print(df.head())
+    print(f'Train Ratio: {train_ratio}')
+
     return df, config, train_ratio
 
 def get_data_splits(df, config):
     if 'split_day' in config.keys():
         if isinstance(config['split_day'], int) and config['split_day'] > 0:
+            print('Splitting data into', config['split_day'], 'groups')
             group_hr = df.index.hour.astype(int) // int(config['split_day'])
-            # print('Group Hour Value Count', group_hr.value_counts())
             dfs = [df[group_hr == i] for i in range(int(24/int(config['split_day'])))]
 
         elif config['split_day'] == 'peak':
+            print('Splitting data into peak hours')
             peaks = [[6, 7, 8, 9], [10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21], [22, 23, 0, 1, 2, 3, 4, 5]]
             hour_idx = df.index.hour.astype(int)
             dfs = [df[hour_idx.isin(peak)] for peak in peaks]
 
         else: 
+            print('Invalid split_day value. Splitting data into one group')
             dfs = [df]
 
-        print('Unique Hours Value Count', df.index.hour.value_counts())
-        for i, df in enumerate(dfs): print(f'DF {i} shape : {df.shape}')
+        print('Unique hours in each group', df.index.hour.value_counts())
+        # for i, df in enumerate(dfs): print(f'DF {i} shape : {df.shape}')
     else:
         dfs = [df]
         
@@ -130,25 +125,28 @@ def store_coefs_results(coefs, results, config, coef_dates, results_dates, df, i
     cols = list(df.columns)
     cols.remove(config.get('target', 'BQ'))
     # Store Results and Coefficients
-    new_folder = config['name']+"_"+str(config['step'])+"_"+str(config['train_window'])+"_"+str(config['split_day'])+"/"
+
+    split_str = config['test_file'] if 'test_file' in config['data'].keys() else str(config['train_ratio'])
+    new_folder = config['name']+"_"+split_str+"_"+str(config['train_window'])+"_"+str(config['step'])+"_"+str(config['split_day'])+"/"
     path = os.path.join(config['output_path'], new_folder)
+    
     if not os.path.exists(path):
         os.makedirs(path)
         print('Making new folder:', path)
+
     cols = list(cols)
     cols.append('intercept')
-    print(f'Columns: {cols}')   
+    print('-'*50, '\n', '-'*50, '\n', f'Columns: {cols}')   
     # Store Coefficients for each model
     for k in config['models']:
-        # np.save(f'{path}_{k}_results.npy', results[k])
-
         k = list(k.keys())[0] if type(k) == dict else k
 
         coefs_df = pd.DataFrame(coefs[k], columns=cols)
-        print(coefs_df.shape)
         coefs_df['date'] = coef_dates
-        print(coefs_df.head())
         coefs_df.to_csv(f'{path}{i}_{k}_coefs.csv', index=False)
+        
+        print('-'*50, '\n', f'Coefs stored for: {k}, {coefs_df.shape}')
+        print(coefs_df.head())
         print(f'{k} coefs saved to {path}{i}_{k}_coefs.csv')
     
     # Store Results
@@ -183,22 +181,9 @@ def run_models(i, df, config, train_ratio):
     n, _ = df.shape
     end_train = int(df.shape[0] * train_ratio)
 
-    print(f'Running for {n} rows')
-    if config["step"] <= 0:	
-        step = n - end_train + 1 
-        print('None Step')
-    else:
-        step = config["step"]
-
-    if config["train_window"] <= 0:
-        train_window = df.shape[0]
-    else:
-        train_window = config["train_window"]
-        # assert train_window <= end_train, "Train window must be greater than 0"
-
-    # print(f'Train ration: {train_window}')
-    print(f'End Train: {end_train}')
-    assert step > 0, "Step must be greater than 0"
+    print(f'Running for {n} rows\nEnd Train: {end_train}')
+    step =  n - end_train + 1  if config["step"] <= 0 else config["step"]	
+    train_window = train_window = df.shape[0] if config["train_window"] <= 0 else config["train_window"]
 
     ### Data Prep for Training
     target= config['target'] if 'target' in config.keys() else 'BQ'
@@ -212,19 +197,15 @@ def run_models(i, df, config, train_ratio):
     # Run MODELS
     for name in config['models']:
         print(f'Running model {name}...')
-        # cntr = end_train+1
-        # print(f'Running model{model_name}...')
         run_name, model_class, params = get_model_attrbs(name, X, y, config)
         model = model_class(**params)
 
-        if config.get('run', False):
-            print(f'Running {run_name} model...')
+        if config.get('run', True):
             results[run_name], coefs[run_name], coef_dates = run_train_test(model, X, y, step, train_window, end_train)
             print(f'{run_name} model done')
-            # config['models'][k] = model_
     results_dates = X.index[end_train:] if end_train != n else X.index
     
-    if config.get('run', False):
+    if config.get('run', True):
         store_coefs_results(coefs, results, config, coef_dates, results_dates, df, i)
 
     
@@ -258,10 +239,8 @@ def tune_model(model_name, params, X, y, config):
 
 if __name__ == '__main__':
     # python3 run_models flag config_file data_path train_ratio
-    print("Running models...")
+    print("-"*50, "\n","-"*50, "Running models...", "-"*50, "\n")
     print(sys.argv)
-
-    # Check if data_file and train_ratio are provided
 
     config_file = sys.argv[1]
     data_file = sys.argv[2]
@@ -271,8 +250,9 @@ if __name__ == '__main__':
         sys.exit(1)
     
     config_file = sys.argv[1]
-    df, config, train_ratio = load_data_and_config(config_file)
-    print(f'Config file: {config_file}')
+    df, config, train_ratio_config = load_data_and_config(config_file)
+    train_ratio = float(train_ratio) if train_ratio != '' else train_ratio_config
+    config['train_ratio'] = train_ratio
 
     #### Get config parameters
     dfs = get_data_splits(df, config)

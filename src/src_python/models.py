@@ -32,11 +32,12 @@ from sklearn.decomposition import PCA
 
 
 class PCR():
-    def __init__(self, n_components = 4, fit_intercept=True, lasso=False, ridge=False):
+    def __init__(self, n_components = 4, fit_intercept=True, lambda_=1.0, lasso=False, ridge=False):
         self.n_components = n_components
         self.fit_intercept = fit_intercept
         self.lasso = lasso
         self.ridge = ridge
+        self.lambda_ = lambda_
 
         self.intercept_ = None
         self.mean_ = None
@@ -72,13 +73,14 @@ class PCR():
 
     
 class SVD_LR():
-    def __init__(self, n_components = 4, fit_intercept=True, weighting lasso=False, ridge=False):
+    def __init__(self, n_components = 4, fit_intercept=True, lambda_=1.0, lasso=False, ridge=False):
         self.coef_ = None
         self.intercept_ = None
         self.n_components = n_components
         self.fit_intercept = fit_intercept
         self.lasso = lasso
         self.ridge = ridge
+        self.lambda_ = lambda_
         pass
 
 

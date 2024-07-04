@@ -76,14 +76,15 @@ function cholesky_decomposition(X, y; fit_intercept=true, lambda=1.0)
     end
     return coef_
 end
+
 function qr_decomposition(X, y; fit_intercept=true, lambda=1.0)
     if fit_intercept
         X = [X ones(size(X, 1))]
     end
     w = get_weighting(lambda, size(X, 1))
 
-    coef_ = (w .* qr(X, Val{true}())) \ (w .*y)
-    
+    coef_ = qr(w .* X, Val{true}()) \ (w .*y)
+    # coef_ = qr(X, Val{true}()) \ y
     if !fit_intercept
         push!(coef_, 0)
     end
@@ -101,7 +102,9 @@ function linear_constrained(X, y; fit_intercept=true, time_limit_sec=60.0, lambd
     set_time_limit_sec(model, time_limit_sec)
 
     @variable(model, coef[1:size(X, 2)] >= 0)
-    @objective(model, Min, sum(w.*(X*coef - y).^2))
+    # @objective(model, Min, sum(w.*(X*coef - y).^2))
+    @objective(model, Min, sum((X*coef - y).^2))
+
     @constraint(model, sum(coef) <= 1)
     optimize!(model)
     @assert is_solved_and_feasible(model)

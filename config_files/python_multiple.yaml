@@ -1,9 +1,6 @@
-# final_training_testing.yaml
 
 name: 20m
 # name: m2_500_to_1000_with_noise
-
-
 
 data:
   # train_file: ./data/original/112023_012024_modeles_brutes.csv
@@ -19,7 +16,7 @@ data:
   # train_file: ./data/synthetic_data/perf_m2_500_plus_300.csv
   # train_file: ./data/synthetic_data/perf_m2_with_noise.csv
   # train_file: ./data/synthetic_data/m1_m2_short.csv
-
+  # test_file: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
 # target: "M1"
 # drop_columns: ["M1"]
 
@@ -27,11 +24,11 @@ tune: False
 run: True
 
 train_ratio: .7
+train_window: 48
 
 step: 24
-train_window: 0
 
-split_day: 0
+split_day: -1
 
 models:
   
@@ -39,7 +36,7 @@ models:
 - coorddescent:
     name: coorddescent
     params:
-      fit_intercept: False
+      fit_intercept: True
 - pcr_4:
     name: pcr
     params:
@@ -51,7 +48,7 @@ models:
     name: ridge
     params:
       alpha: 0.01
-      solver: sparse_cg
+      # solver: sparse_cg
 
 
 

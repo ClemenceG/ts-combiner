@@ -44,92 +44,7 @@ This is the standard format for the processed data. Columns to drop and target c
 __Assumption__:
 Models are iteratively trained, thus train/test split is done such that test data is from "after" the train data to avoid leakage.
 
-<!-- ## Running the Hyperparameter TUNING Experiment:
 
-__Configure YAML File__
-
-The YAML file contains key configurations for the ML experiment, including model specifications, dataset paths, hyperparameters, and output settings. Here's a template for the YAML configuration:
-
-```yaml
-model_attributes:
-  module: sklearn.linear_model
-  name: LogisticRegression
-
-hyperparameters:
-  penalty:
-    - l1
-    - l2
-  C:
-    - 0.1
-    - 1.0
-    - 10.0
-
-cross_validation:
-  cv: 5
-  scoring: neg_root_mean_squared_error
-  valid_days: 7
-
-metrics:
-    - neg_mean_absolute_error
-#     other: 
-#     - r2
-#- neg_root_mean_squared_error
-
-dataset:
-  train_path: data/train_data.csv  # Path to the dataset
-  test_path: data/test_data.csv  # Path to the dataset
-  target_column: BQ  # Name of the target variable column
-  train_size: 0.9
-
-# Preprocessing steps might include scaling for Ridge regression
-preprocessing: null
-#   - StandardScaler
-
-# Execution settings
-execution:
-  n_jobs: 1  # Number of parallel jobs to run
-  random_state: 42  # Seed for reproducibility
-  verbose: 3  # Level of verbosity
-  log: 1 # if > 1 stored to log
-
-model_output:
-  path: models/
-
-score_output:
-  path: logs/
-```
-Replace placeholder paths and parameters with those relevant to your experiment.
-
-
-### Steps:
-
-1. **Prepare your YAML configuration file** following the template provided above, ensuring it reflects your experiment's specifics.
-
-3. **Run the tuning** by executing the Bash script with the YAML configuration file as an argument:
-
-    ```
-    ./run_tuning.sh /path/to/your/config.yaml
-    ```
-
-    Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
-
-The script will verify the existence of the specified YAML file and `tuning.py`, then proceed to run the tuning script with the provided configuration. Results, including the tuned model and performance scores, will be saved to the paths specified in the YAML file.
-
-## Running the Final Experiment:
-Obtain optimal hyperparameters from grid search cross-validation with metric provided in YAML config file.
-
-The Bash script `run_tuning.sh` is used to execute the tuning process.
-
-### Steps:
-
-1. **Prepare your YAML configuration file** Edit the template provided above, such that the hyperparameter section only contains one value per hyperparameter:
-
-```yaml
-hyperparameters:
-  penalty: l1
-  C: 1.0
-```
-Verify that it reflects your experiment's specifics. -->
 **Run Both Julia & Python Experiments** by executing the Bash script with the YAML configuration file as an argument:
 
     ```
@@ -199,24 +114,38 @@ train_ratio: 0.7
 
 models:
 - lin_reg
-- ./config_files/ridge.yaml
+- lin_reg_intercept: 
+  - name: lin_reg
+  - params:
+    - intercept: True
 - ridge
-- ./config_files/lasso.yaml
 - simple_avg
 - pcr
 
 execution:
   log: 1
 
-step: 0
-train_window: 0
+step: -1
+train_window: -1
 
 split_day: 0
 
 output_path: ./results/  # Directory to save the final trained model
 ```
-The test predictions are stored in: `./results/*filename*_*step*_*trainwindow*_*daysplit*/*idx*_[python/julia]_results.csv`
-The test coefficients are stored in: `./results/*filename*_*step*_*trainwindow*_*daysplit*/*idx*_*modelname*_coefs.csv`.
+The test predictions are stored in: `./results/*filename*_*trainratio*_*trainwindow*_*step*_*daysplit*/*idx*_[python/julia]_results.csv`
+The test coefficients are stored in: `./results/*filename*_*trainratio*_*trainwindow*_*step*_*daysplit*/*idx*_*modelname*_coefs.csv`.
+
+__step__ = {-1, n} : le pas d'avancé entre 2 réentrainement (et durée de prévision avec les mêmes coefficients), sans réentrainement. 
+- step: -1: les coéfficients de pondérations sont statiques; i.e. toutes prévisions sont faites avec les mêmes coéfficients
+- step: 1: les coéfficients de pondérations sont recalculés pour chaque pas de temps $t$ 
+- step: n: les coefficients de pondérations sont recalculés à chaque $n$ pas
+
+__train_window__ = {-1, n} : nombre de pas dans la fênetre d'entrainement
+- train_window: -1 : $T_0$ entrainement est la première valeur du fichier (si step $\neq$ -1: fenêtre croissante d'entrainement)
+- train_window: n : $T_1 - T_0 = n$ (si step $\neq$ -1: fenêtre glissante d'entrainement)
+
+__split_day__ = {peak, -1, n} : division de la journée, en tranche de $n$ pas. Pour garantir que le réentrainement se fait toujours à la même heure, n doit être un diviseur de 24. Entrainement se fait sur les mêmes tranches.
+- split_day: peak :  [[6, 7, 8, 9], [10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21], [22, 23, 0, 1, 2, 3, 4, 5]]
 
 
 ## Potential Source of Error:
