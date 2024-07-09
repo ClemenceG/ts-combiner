@@ -5,6 +5,7 @@ import numpy as np
 from data.utils import read_config, read_raw_data_csv, split_train_test, split_target
 import importlib
 
+from sklearn.base import BaseEstimator
 
 ### Simple Average ###
 class SimpleAverage():
@@ -31,7 +32,7 @@ from sklearn.linear_model import LinearRegression, Lasso, Ridge
 from sklearn.decomposition import PCA
 
 
-class PCR():
+class PCR(BaseEstimator):
     def __init__(self, n_components = 4, fit_intercept=True, lambda_=1.0, lasso=False, ridge=False):
         self.n_components = n_components
         self.fit_intercept = fit_intercept
@@ -133,6 +134,17 @@ models = {
     "pcr": ("models","PCR"),
     "svd_lr": ("models","SVD_LR"),
 }
+
+
+grid_tuning_params = {
+    'coorddescent': {'fit_intercept': [True, False]},
+    'ridge': {'alpha': [0.001, 0.1, 0.001, 1, 10], 'fit_intercept': [True, False]},
+    'lasso': {'alpha': [0.001, 0.1, 1, 10], 'fit_intercept': [True, False]},
+    'pcr': {'n_components': [4, 5, 6, 7, 8, 9, 10], 'fit_intercept': [True, False]},
+}
+
+def get_tuning_params(model_name):
+    return grid_tuning_params[model_name] if model_name in grid_tuning_params else {}
 
 def get_weighting(lambda_, n):
     assert 0 < lambda_ <= 1.0, "Lambda must be between 0 and 1.0"

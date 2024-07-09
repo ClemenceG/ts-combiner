@@ -1,7 +1,7 @@
 # from multiple_experiments import Combined_Experiment
 # from experiment import Experiment
 from data.utils import read_config, read_raw_data_csv, split_train_test, split_target
-from models import get_model
+from models import get_model, get_tuning_params
 import pandas as pd
 import numpy as np
 import sys
@@ -47,6 +47,9 @@ def load_data_and_config(config_file, data_file=''):
         print(f'Splitting {data_file} into train/test data with train ratio {train_ratio}') 
         # train_ratio = float(config['train_ratio'])
         config['train_ratio'] = train_ratio
+
+        
+    config['split_str'] = config['test_file'] if 'test_file' in config['data'].keys() else str(config['train_ratio'])
 
     print(df.head())
     print(f'Train Ratio: {train_ratio}')
@@ -126,8 +129,7 @@ def store_coefs_results(coefs, results, config, coef_dates, results_dates, df, i
     cols.remove(config.get('target', 'BQ'))
     # Store Results and Coefficients
 
-    split_str = config['test_file'] if 'test_file' in config['data'].keys() else str(config['train_ratio'])
-    new_folder = config['name']+"_"+split_str+"_"+str(config['train_window'])+"_"+str(config['step'])+"_"+str(config['split_day'])+"/"
+    new_folder = config['name']+"_"+config['split_str']+"_"+str(config['train_window'])+"_"+str(config['step'])+"_"+str(config['split_day'])+"/"
     path = os.path.join(config['output_path'], new_folder)
     
     if not os.path.exists(path):
@@ -210,8 +212,14 @@ def run_models(i, df, config, train_ratio):
 
     
 def store_tuning_results(grid_search, model_name, config):
-    new_folder = f"{config['name']}_{config['step']}_{config['train_window']}_{config['split_day']}/"
+    new_folder = config['name']+"_"+config['split_str']+"_"+str(config['train_window'])+"_"+str(config['step'])+"_"+str(config['split_day'])+"/"
+    
     path = os.path.join(config['output_path'], new_folder)
+    if not os.path.exists(path):
+        os.makedirs(path)
+        print('Making new folder:', path)
+
+    path = os.path.join(path, 'tuning_results')
     if not os.path.exists(path):
         os.makedirs(path)
         print('Making new folder:', path)
@@ -229,13 +237,22 @@ def store_tuning_results(grid_search, model_name, config):
 
 def tune_model(model_name, params, X, y, config):
     model_class = get_model(model_name)
+
     print(f"Tuning model {model_name}...")
+    if params == {}:
+        params = get_tuning_params(model_name)
+    
+    if params == {}:
+        print(f"Skipping tuning for {model_name}")
+        return {}
+
     grid_search = GridSearchCV(model_class(), params, cv=5, scoring='neg_mean_squared_error')
     grid_search.fit(X, y)
     print(f"Best parameters for {model_class}: {grid_search.best_params_}")
     store_tuning_results(grid_search, model_name, config)
 
     return grid_search.best_params_
+
 
 if __name__ == '__main__':
     # python3 run_models flag config_file data_path train_ratio

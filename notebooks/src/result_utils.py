@@ -1,26 +1,36 @@
 import pandas as pd
 import os
 
-def load_results(folder_path, folder_names, RES_DIR, nb_splits):
+def get_nb_splits(folder_name):
+    try:
+        if int(folder_name.split('_')[-1]) <= 0:
+            nb_splits = 1
+        elif  int(folder_name.split('_')[-1]) == 24: nb_splits = 1
+        else: nb_splits = 24 // int(folder_name.split('_')[-1])
+    except ValueError as e:
+        if int(folder_name.split('_')[-2]) == 0:
+            nb_splits = 1
+        elif  int(folder_name.split('_')[-2]) == 24: nb_splits = 1
+        else: nb_splits = 24 // int(folder_name.split('_')[-2])
+    return nb_splits
+
+def load_results(folder_names, RES_DIR):
     # Load all results in Folder 
+    print('Folder names:', folder_names)
+    print('RES_DIR:', RES_DIR)
+
     results_combined = {}
     for folder_idx in range(len(folder_names) - 1):
         results=[]
         folder_path = os.path.join(RES_DIR, folder_names[folder_idx])
-        res_files =  ['python_results.csv', 'julia_results.csv'] #
-        try:
-            if int(folder_path.split('_')[-1]) == 0:
-                nb_splits = 0
-            else: nb_splits = 24 // int(folder_path.split('_')[-1])
-        except ValueError as e:
-            if int(folder_path.split('_')[-2]) == 0:
-                nb_splits = 0
-            else: nb_splits = 24 // int(folder_path.split('_')[-2])
+        res_files =  ['python_results.csv', 'julia_results.csv']
 
-        print('Folder path, nb of hours in a split:', folder_path, nb_splits)
-        if nb_splits == 0: range_idx = 1
-        else: range_idx = nb_splits
-        for n in range(range_idx):
+        nb_splits = get_nb_splits(folder_path)
+        
+        print('-' * 50)
+        print('Obtaining results from', folder_path, 'with nb of hours in a split:', nb_splits)
+
+        for n in range(nb_splits):
             print('Split', n)
             curr_res = []
             col_names = set()
@@ -34,7 +44,8 @@ def load_results(folder_path, folder_names, RES_DIR, nb_splits):
                     continue
                 df.date = pd.to_datetime(df.date)
                 df.set_index('date', inplace=True)
-                print("OPENING ", fn)
+                print("Opening ", fn)
+
                 try:
                     df.drop(labels="Unnamed: 0", axis=1, inplace=True)
                     print('Dropped Unnamed')
@@ -50,7 +61,8 @@ def load_results(folder_path, folder_names, RES_DIR, nb_splits):
             curr_res = pd.concat(curr_res, axis=1)
 
             results.append(curr_res)
-        print(results)
+            print("RESULTS", n, curr_res.shape, curr_res.columns)
+        print(len(results))
         for r in results:
             print(r.shape)
         # if len(results)>1:

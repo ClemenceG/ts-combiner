@@ -32,8 +32,6 @@ fi
 
 
 # # Split the data, train/test
-echo "Splitting data at: $DATA_FILE at $TRAIN_RATIO"
-echo "Cleaning data, potentially cleaning..."
 python "$TRAINING_SCRIPT" "$CONFIG_FILE" "$DATA_FILE" "$TRAIN_RATIO"
 
 # Check if the tuning script ran successfully

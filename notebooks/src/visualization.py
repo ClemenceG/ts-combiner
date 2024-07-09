@@ -101,7 +101,8 @@ def apply_metrics_to_df(df, target_column, model_columns, metrics=metrics):
 
 
 
-def summarize_metrics(df, model_columns, metrics = [], threshold_suffixes=['above_'], error_suffix='error'):
+def summarize_metrics(df, model_columns, metrics = ['error', 'abs_error', 'sqr_error','ap_error','above_700', 'above_900'], 
+                      threshold_suffixes=['above_'], error_suffix='error'):
     summary = {}
     N = df.shape[0]
 
@@ -112,10 +113,17 @@ def summarize_metrics(df, model_columns, metrics = [], threshold_suffixes=['abov
             if metric_col == col or 'date' in metric_col:
                 continue
             if metric_col.startswith(col):
-                metric_name = metric_col[len(col)+1:]
-                if metric_name not in metrics:
-                    print(f'Pass {metric_name}')
+                if metric_col[len(col) + 1:] in metrics:
+                    metric_name = metric_col[len(col) + 1:]
+                elif metric_col.split('_')[-1] in metrics:
+                    metric_name = metric_col.split('_')[-1]
+                elif len(metric_col.split('_')) > 2 and (metric_col.split('_')[-2]+'_'+metric_col.split('_')[-1]) in metrics:
+                    metric_name = metric_col.split('_')[-2]+'_'+metric_col.split('_')[-1]
+                else:
+                    print(f'Pass {metric_col}')
                     continue
+                print(f'Processing {metric_col}')
+                
                 # Threshold Metrics
                 if any(metric_name.startswith(suffix) for suffix in threshold_suffixes):
                     frequency = df[metric_col].sum()
@@ -125,6 +133,7 @@ def summarize_metrics(df, model_columns, metrics = [], threshold_suffixes=['abov
                 elif metric_name.endswith(error_suffix):
                     quantiles = df[metric_col].quantile([0.25, 0.5, 0.75]).to_dict()
                     summary[col].update({f'{metric_name}_quantile_{k}': v for k, v in quantiles.items()})
+                    
                     mean = df[metric_col].mean()
                     std = df[metric_col].std()
                     summary[col][metric_name + '_mean'] = mean
@@ -142,16 +151,17 @@ def summarize_metrics(df, model_columns, metrics = [], threshold_suffixes=['abov
 
     return summary_df
 
-def display_summary(summary_df, drop_columns = []) -> None:
+def display_summary(summary_df, drop_columns = [], classifying='') -> None:
     if len(drop_columns) != 0:
         for key_word in drop_columns:
             to_keep = summary_df.columns.drop(list(summary_df.filter(regex='.*'+key_word+'.*')))
             summary_df = summary_df[to_keep]
+    if classifying != '':  summary_df = summary_df.sort_values(by=[classifying], axis=0)
     summary_df = (
-            summary_df.style.background_gradient()
-            .set_table_attributes("style = 'display: inline'")
-            .set_caption("Statistics of the Dataset")
-            .set_table_styles([{"selector": "caption", "props": [("font-size", "16px")]}])
-        )
+        summary_df.style.background_gradient()
+        .set_table_attributes("style = 'display: inline'")
+        .set_caption("Statistics of the Dataset")
+        .set_table_styles([{"selector": "caption", "props": [("font-size", "16px")]}])
+    )
     #     display(pres_summary)
     return display(summary_df)

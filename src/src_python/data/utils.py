@@ -5,7 +5,7 @@ from datetime import datetime
 from sklearn.model_selection import TimeSeriesSplit
 
 
-def read_raw_data_csv(fn, drop_cols:List[str], verbose=True) -> pd.DataFrame:
+def read_raw_data_csv(fn, drop_cols:List[str]=[], verbose=True) -> pd.DataFrame:
     """
     Returns: one dataframe target and input columns
     """

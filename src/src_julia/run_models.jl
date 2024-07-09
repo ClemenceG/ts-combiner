@@ -145,6 +145,7 @@ function store_coefs_results(coefs, results, config, coef_dates, results_dates, 
     @show first(res_df, 5)
     CSV.write(joinpath(path, "$(i-1)_julia_results.csv"), res_df)
     @info "Results saved to $(path)/$(i-1)_julia_results.csv"
+    return
 end
 
 
@@ -161,9 +162,9 @@ function get_model_attrbs(name, X, y, config)
         error("Model name must be a string or dict")
     end
 
-    if get(config, :tune, false)
-        params = tune_model(model_name, params, X, y) # best params
-    end
+    # if get(config, :tune, false)
+    #     params = tune_model(model_name, params, X, y) # best params
+    # end
     println("Running model: $model_name")
 
     model_fn = get_model(model_name)
