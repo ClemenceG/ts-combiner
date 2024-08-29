@@ -1,5 +1,102 @@
 import pandas as pd
 import os
+# Durbins Watson Test from Statsmodels
+from statsmodels.stats.stattools import durbin_watson
+
+names_meta = {
+    'invmse': 'Inverse MSE',
+    'lasso': 'Lasso',
+    'ridge': 'Ridge',
+    'backslash': 'OLS (Backslash)',
+    'coorddescent': 'OLS',
+    'simple_avg': 'Simple Average',
+    'cholesky': 'OLS',
+    'qr_decomposition': 'OLS (QR Decomp.)', # QR Decomposition
+    'linear_constrained': 'Constrained Model',
+    'ch': 'CM1 - Canonical Model',
+    'p': 'PUISCLIM - Canonical Model',
+    'y': 'Y - AI Canonical Model',
+    'pcr': 'PCA + OLS',
+    'lasso_sklearn': 'Lasso Sklearn',
+    'ridge_sklearn': 'Ridge Sklearn',
+    'linear_constrained_highs': 'Constrained Model (Sum=1, Positive)',
+    'linear_constrained': 'Constrained Model (Sum=1, Positive)',
+    'lin_constrained_highs': 'Constrained Model (Sum=1, Positive)',
+    'mse_sum_positive': 'Linear Constrained (Sum=1, Positive)',
+    'mse_positive': 'Linear Constrained (Positive)',
+    'glm': 'OLS (lm)'
+}
+
+def convert_model_name(name):
+    if name in names_meta:
+        return names_meta[name]
+    return name
+
+def convert_model_names(name):
+    if 'error' in name:
+        name_split = name.split('_')
+        
+
+        for i in range(len(name_split)-1, 0, -1):
+            joined_name = '_'.join(name_split[:i])
+            if joined_name[0] == 'm' and name[1:].isdigit():
+                return f'AI Model {name[1:]}'
+            if joined_name[-9:] == 'intercept':
+                return f'{convert_model_name(name[:-9])} + Intercept'
+            if joined_name in names_meta:
+                return convert_model_name(joined_name)
+    if len(name.split('_')) > 4:
+        name_split = name.split('_')
+        for i in range(1, len(name_split)):
+            joined_name = '_'.join(name_split[-i:])
+            run_name = '_'.join(name_split[:-i])
+            if joined_name[0] == 'm' and joined_name[1:].isdigit():
+                return f'Run: {run_name}; AI Model {joined_name[1:]}'
+            if joined_name[-9:] == 'intercept':
+                return f'Run: {run_name}; {convert_model_name(joined_name[:-9])} + Intercept'
+            if joined_name in names_meta:
+                return f'Run: {run_name}; {convert_model_name(joined_name)}'
+    
+    if name[0] == 'm' and name[1:].isdigit():
+        return f'AI Model {name[1:]}'
+    if name[-9:] == 'intercept':
+        return f'{convert_model_name(name[:-9])} + Intercept'
+    if name in names_meta:
+        return names_meta[name]
+    return name
+
+
+metric_names = {
+    'error_mean': 'Mean Error',
+    'abs_error_mean': 'Mean Absolute Error',
+    'sqr_error_mean': 'Mean Squared Error',
+    'ap_error_mean': 'Mean Absolute Percentage Error',
+    'above_700_frequency': 'Frequency of Abs. Errors >700',
+    'above_900_frequency': 'Frequency of Abs. Errors >900',
+    'error_median': 'Median Error',
+    'abs_error_median': 'Median Absolute Error',
+    'sqr_error_median': 'Median Squared Error',
+    'ap_error_median': 'Median Absolute Percentage Error',
+    'error_skewness': 'Error Skewness',
+    'error_durbin_watson': 'Error Durbin-Watson',
+    'error_std': 'Error Std. Dev.',
+    'abs_error_std': 'Abs. Error Std. Dev.',
+    'sqr_error_std': 'Sqr. Error Std. Dev.',
+    'ap_error_std': 'Abs. Perc. Error Std. Dev.',
+    'abs_error': 'Abs. Error',
+    'sqr_error': 'Square Error',
+    'ap_error': 'Abs. Percentage Error'
+}
+def convert_metric_names(name):
+    if name in metric_names:
+        return metric_names[name]
+    else:
+        print('Not found:', name)
+        return name
+    
+
+
+
 
 color_list = [
     "aliceblue", "antiquewhite", "aqua", "aquamarine", "azure",
@@ -54,6 +151,7 @@ def summarize_df(df):
     display(pres_summary)
     return summary.drop("count", axis=0)
 
+
 import numpy as np
 
 def calculate_error(actual, predicted):
@@ -69,7 +167,9 @@ def calculate_above_threshold(actual, predicted, threshold):
     return calculate_abs_error(actual, predicted) > threshold
 
 def calculate_abs_percent_error(actual, predicted):
-    return calculate_abs_error(actual, predicted)/actual       
+    return calculate_abs_error(actual, predicted)/actual  
+
+     
     
 metrics = {
     'error': calculate_error,
@@ -77,10 +177,17 @@ metrics = {
     'sqr_error': calculate_sqr_error,
     'ap_error': calculate_abs_percent_error,
     'above_700': [700, calculate_above_threshold],
-    'above_900': [900, calculate_above_threshold]
+    'above_900': [900, calculate_above_threshold],
+    # 'median_absolute_error': median_absolute_error,
 }
 
-def apply_metrics_to_df(df, target_column, model_columns, metrics=metrics):
+def apply_and_summarize_metrics(results_combined, target, models, step, metrics=metrics):
+    errors = apply_metrics_to_df(results_combined, target, models, metrics)
+    errors_summary = summarize_metrics(errors, models, step, metrics)
+
+    return metrics, errors, errors_summary
+
+def apply_metrics_to_df(df, target, model_columns, metrics=metrics):
 
     results = df.copy()
     curr = {}
@@ -89,9 +196,9 @@ def apply_metrics_to_df(df, target_column, model_columns, metrics=metrics):
             for metric_name, metric_func in metrics.items():
                 if isinstance(metric_func, list):  # For threshold-based metrics
                     threshold, func = metric_func
-                    curr[f'{col}_{metric_name}'] = func(results[target_column], results[col], threshold)
+                    curr[f'{col}_{metric_name}'] = func(target, results[col], threshold)
                 else:
-                    curr[f'{col}_{metric_name}'] = metric_func(results[target_column], results[col])
+                    curr[f'{col}_{metric_name}'] = metric_func(target, results[col])
         except:
             print(f'Error calculating metrics for {col}')
             continue
@@ -101,67 +208,152 @@ def apply_metrics_to_df(df, target_column, model_columns, metrics=metrics):
 
 
 
-def summarize_metrics(df, model_columns, metrics = ['error', 'abs_error', 'sqr_error','ap_error','above_700', 'above_900'], 
+
+def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error', 'sqr_error','ap_error','above_700', 'above_900'], 
                       threshold_suffixes=['above_'], error_suffix='error'):
-    summary = {}
     N = df.shape[0]
+    if step <= 0: step = N
+    idx = 0
+    combined_summary = []
+    while idx < N:
+        summary = {}
+        curr_df= df.iloc[idx:idx+step]
+        idx += step
+        
+        for col in model_columns:
+            summary[col] = {}
+            
 
-    for col in model_columns:
-        summary[col] = {}
-
-        for metric_col in df.columns:
-            if metric_col == col or 'date' in metric_col:
-                continue
-            if metric_col.startswith(col):
-                if metric_col[len(col) + 1:] in metrics:
-                    metric_name = metric_col[len(col) + 1:]
-                elif metric_col.split('_')[-1] in metrics:
-                    metric_name = metric_col.split('_')[-1]
-                elif len(metric_col.split('_')) > 2 and (metric_col.split('_')[-2]+'_'+metric_col.split('_')[-1]) in metrics:
-                    metric_name = metric_col.split('_')[-2]+'_'+metric_col.split('_')[-1]
-                else:
-                    print(f'Pass {metric_col}')
+            for metric_col in df.columns:
+                if metric_col == col or 'date' in metric_col:
                     continue
-                print(f'Processing {metric_col}')
-                
-                # Threshold Metrics
-                if any(metric_name.startswith(suffix) for suffix in threshold_suffixes):
-                    frequency = df[metric_col].sum()
-                    summary[col][metric_name + '_frequency'] = frequency/N
-
-                # Error Metrics
-                elif metric_name.endswith(error_suffix):
-                    quantiles = df[metric_col].quantile([0.25, 0.5, 0.75]).to_dict()
-                    summary[col].update({f'{metric_name}_quantile_{k}': v for k, v in quantiles.items()})
+                if metric_col.startswith(col):
+                    if metric_col[len(col) + 1:] in metrics:
+                        metric_name = metric_col[len(col) + 1:]
+                    elif metric_col.split('_')[-1] in metrics:
+                        metric_name = metric_col.split('_')[-1]
+                    elif len(metric_col.split('_')) > 2 and (metric_col.split('_')[-2]+'_'+metric_col.split('_')[-1]) in metrics:
+                        metric_name = metric_col.split('_')[-2]+'_'+metric_col.split('_')[-1]
+                    else:
+                        print(f'Pass {metric_col}')
+                        continue
+                    # print(f'Processing {metric_col}')
                     
-                    mean = df[metric_col].mean()
-                    std = df[metric_col].std()
-                    summary[col][metric_name + '_mean'] = mean
-                    summary[col][metric_name + '_std'] = std
+                    # Threshold Metrics
+                    if any(metric_name.startswith(suffix) for suffix in threshold_suffixes):
+                        frequency = curr_df[metric_col].sum()
+                        summary[col][metric_name + '_frequency'] = frequency/N
 
-                # Non-Threshold Non-Error Metrics
-                else:
-                    mean = df[metric_col].mean()
-                    std = df[metric_col].std()
-                    summary[col][metric_name + '_mean'] = mean
-                    summary[col][metric_name + '_std'] = std
+                    # Error Metrics
+                    elif metric_name.endswith(error_suffix):
+                        quantiles = curr_df[metric_col].quantile([0.25, 0.5, 0.75]).to_dict()
+                        summary[col].update({f'{metric_name}_quantile_{k}': v for k, v in quantiles.items()})
+                        
+                        mean = curr_df[metric_col].mean()
+                        std = curr_df[metric_col].std()
+                        summary[col][metric_name + '_mean'] = mean
+                        summary[col][metric_name + '_std'] = std
+                        # Calculate Median
+                        median = curr_df[metric_col].median()
+                        summary[col][metric_name + '_median'] = median
 
-    # Convert summary dictionary to a DataFrame for better readability
-    summary_df = pd.DataFrame.from_dict(summary, orient='index')
+                        
+                        if metric_name == 'error':
+                            # Calculate Skewness
+                            skewness = curr_df[metric_col].skew()
+                            summary[col][metric_name + '_skewness'] = skewness                    
+                            # Durbin-Watson Test
+                            durbin_watson_metric = durbin_watson(curr_df[metric_col])
+                            summary[col][metric_name + '_durbin_watson'] = durbin_watson_metric
 
-    return summary_df
 
-def display_summary(summary_df, drop_columns = [], classifying='') -> None:
+
+                    # Non-Threshold Non-Error Metrics
+                    else:
+                        mean = curr_df[metric_col].mean()
+                        std = curr_df[metric_col].std()
+                        summary[col][metric_name + '_mean'] = mean
+                        summary[col][metric_name + '_std'] = std
+
+        # Convert summary dictionary to a DataFrame for better readability
+        summary_df = pd.DataFrame.from_dict(summary, orient='index')
+        # summary_df['Model'] = model_columns
+        summary_df = summary_df.reset_index().rename(columns={'index': 'Model'})
+        combined_summary.append(summary_df)
+
+    if len(combined_summary) == 1:
+        return combined_summary[0]
+    return combined_summary
+
+
+
+def custom_coloring_func(series, col, min_val, max_val):    
+    # Normalize the series
+    if col == 'Error Durbin-Watson':
+        normalized_vals = (np.abs(2 - series) - min_val) / (max_val - min_val)
+    else:
+        normalized_vals = (np.abs(series) - min_val) / (max_val - min_val)
+    # Generate color for each value
+    colors = [
+        f'background-color: rgb({int(min((255 * (1-val)), 255) - 30)}, {int(min((255 * (1-val)), 255)) - 30}, 255)' 
+        for val in normalized_vals
+    ]
+    return colors
+
+def display_summary(summary_df, drop_columns=['quantile'], classifying='abs_error_mean', outpath=None, custom_coloring=['Error Durbin-Watson', 'Error Skewness']) -> None:
+    if 'Model' in summary_df.columns:
+        summary_df = summary_df.set_index('Model')
+    idx = summary_df.index
+    summary_df = summary_df[~(idx.duplicated(keep='last'))]
+    # print(summary_df)
+    
+    # print(summary_df.index)
     if len(drop_columns) != 0:
         for key_word in drop_columns:
             to_keep = summary_df.columns.drop(list(summary_df.filter(regex='.*'+key_word+'.*')))
             summary_df = summary_df[to_keep]
-    if classifying != '':  summary_df = summary_df.sort_values(by=[classifying], axis=0)
-    summary_df = (
-        summary_df.style.background_gradient()
-        .set_table_attributes("style = 'display: inline'")
+    
+    if classifying != '':
+        summary_df = summary_df.sort_values(by=[classifying], axis=0)
+
+    summary_df.dropna(axis=1, how='any', inplace=True)
+    summary_df.dropna(axis=0, how='any', inplace=True)
+    
+    custom_coloring = [convert_metric_names(name) for name in custom_coloring]
+    summary_df.index = [convert_model_names(name) for name in summary_df.index]
+    summary_df.columns = [convert_metric_names(name) for name in summary_df.columns]
+    # Apply custom coloring if specified
+    styled_df = summary_df.style
+    # print(summary_df.index)
+    if custom_coloring:
+        for col in custom_coloring:
+            if col in summary_df.columns:
+                if col == 'Error Durbin-Watson':
+                    sub_2 = np.abs(2-summary_df[col])
+                if col == 'Error Skewness':
+                    sub_2 = np.abs(summary_df[col])
+                min_val = sub_2.min()
+                max_val = sub_2.max()
+                styled_df.apply(custom_coloring_func, subset=[col], axis=1, col=col, min_val=min_val, max_val=max_val)
+
+    # Apply gradient coloring for all other columns^
+    for col in summary_df.columns:
+        if col not in custom_coloring:
+            col_min = np.abs(summary_df[col].min())
+            col_max = np.abs(summary_df[col].max())
+            styled_df.apply(custom_coloring_func, subset=[col], axis=1, min_val=col_min, max_val=col_max, col=col)
+
+    styled_df = (
+        styled_df.set_table_attributes("style = 'display: inline'")
         .set_caption("Statistics of the Dataset")
         .set_table_styles([{"selector": "caption", "props": [("font-size", "16px")]}])
     )
-    #     display(pres_summary)
-    return display(summary_df)
+    
+    if outpath:
+        f=open(outpath,"w") 
+        f.write(styled_df.to_html())
+        f.close()
+    else:
+        return display(styled_df)
+    
+    return 
