@@ -2,33 +2,34 @@
 
 ## Repo Content
 - `run_all_models.sh` : Run both julia and python models with specified config files
-- `run_exps_julia.sh` : Run julia models with specified config file
-- `run_exps_python.sh` : Run python models with specified config file
-- `run_tuning.sh` : Run tuning for python models with specified config file
-- `/archive`: Jerome's code
-- `/config_files`: contains template yaml files for experiments
+- `run_all_exps.sh` : Bash file for running other bash scripts
+- `generate_combination_analysis.sh` : from results from run_all_models, generates coefficient plots
+- `generate_input_analysis.sh` : Generate plots and html for input files
+- `/config_files`: contains template yaml files for julia and python experiments
 - `/data`: contains csv files
-- `/results`: coefficents and models (coded as `/idx_modelname_step_trainwindow_daysplit/`)
+- `/results`: coefficents and models (coded as `/idx_modelname_trainratio_trainwindow_step_daysplit/`)
 - `/src`: contains code for pipelines, data processing
     - `src/src_python`
-      - `src_python/run_models.py`: running models (called by bash scripts)
-      - `src_python/data`: code to process data and visualize (called by notebooks)
-      - `src_python/models.py`: additionally implemented models
-      - `src_python/tuning.py`: python code for sklearn hyperparameter tuning
-      - `src_python/experiment.py`: model module for tuning.py 
+      - `src_python/run_models.py`: running models (called by run_all_models.sh)
+      - `src_python/data_utils.py`: code to process data and config files
+      - `src_python/res_utlis.py`: code to process and results, generate visualizations
+      - `src_python/models/`: python models
+      - `src_python/input_analysis.py`: generate input analysis (called by generate_input_analysis.sh) -> generates html, pdf 
+      - `src_python/combination_analysis.py`: generate output analysis (called by generate_combination_analysis.sh)
     - `src/src_julia`
-      - `src_julia/Main.jl` : running julia function (called by bash scripts)
-      - `src_julia/Data.jl` : data processing module
-      - `src_julia/MyModels.jl` : additionally implemented models
-      - `src_julia/Utils.jl` : additional functions: error functions,....
+      - `src_python/run_models.jl`: running models (called by run_all_models.sh)
+      - `src_python/data_utils.jl`: code to process data and config files
+      - `src_python/res_utlis.jl`: code to process and results, generate visualizations
+      - `src_python/models.jl`: julia models
 - `/notebooks`: 
     - `notebooks/0_data_analysis.ipynb`: data analysis - Python
     - `notebooks/0_synthetic_data.ipynb`: generate synthetic csv files to test models  - Python
     - `notebooks/1_julia_models.ipynb`: playground for julia model - Julia
     - `notebooks/1_python_models.ipynb`: playground for python model - Python
-    - `notebooks/2_results_visualization_static.ipynb`: playground python and julia prediction visualizations - Python
     - `notebooks/2_results_visualization_dynamic.ipynb`: playground for python and julia prediction visualizations for dynamic models - Python
-    - `notebooks/2_coef_analysis.ipynb`: coeficient visualizations - Python
+    - `notebooks/2_compare_window_frames.ipynb`: compare dynamic models, considering different train window sizes - Python
+    - `notebooks/2_compare_model_count.ipynb`: compare dynamic models, considering different number model inputs - Python
+    - `notebooks/2_visualize_coefficients.ipynb`: coeficient visualizations - Python
 
 
 ## Input Data Format
@@ -56,84 +57,69 @@ Models are iteratively trained, thus train/test split is done such that test dat
     ```
     ./run_all_models.sh config_files/julia_multiple.yaml config_files/python_multiple.yaml
     ```
-
-The script will verify the existence of the specified YAML files and training code. predictions for test set and coefficients will, will be saved to the paths specified in the YAML file.
-
-
-
-**Run Python Experiments** by executing the Bash script with the YAML configuration file as an argument:
-
+    Can overwrite YAML information (except models)
     ```
-    ./run_exps_python.sh /path/to/your/config.yaml [path/to/data] [train_ratio]
-    ```
-    Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
-
-    Example:
-    ```
-    ./run_exps_python.sh config_files/multiple_models.yaml
-    ```
-    or
-    ```
-    ./run_exps_python.sh config_files/python_multiple.yaml data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
+    ./run_all_models.sh "config_files/julia_multiple.yaml" "config_files/python_multiple.yaml" "DATA_FILE" "TRAIN_RATIO" "OUT_DIR" "$NAME" "TRAIN_WINDOW_SIZE" "ADAPTIVE_PARAMETER"
     ```
 
 The script will verify the existence of the specified YAML files and training code. predictions for test set and coefficients will, will be saved to the paths specified in the YAML file.
 
-**Run Julia Experiments** by executing the Bash script with the YAML configuration file as an argument:
-```
-  ./run_exps_julia.sh /path/to/your/config.yaml [path/to/data] [train_ratio]
-  ```
-  Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
-  Replace `flag` by 0 or 1: 0 if one model ran, 1 if multiple models ran.
-
-  Example: 
-  ```
-  ./run_exps_julia.sh config_files/julia_multiple.yaml data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv .7
-  ```
-  or
-  ```
-  ./run_exps_julia.sh config_files/julia_multiple.yaml
-  ```
-  or from folder: ```/src/src_julia/```
-  ```
-  julia Main.jl ../../config_files/julia_multiple.yaml ../../data/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN_clean.csv .99
-  ```
-
-The script will verify the existence of the specified YAML file and `Main.jl`, then proceed to run the tuning script with the provided configuration. Results, including the tuned model and performance scores, will be saved to the paths specified in the YAML file.
 
 
 **YAML Format**
 
 With the following format for config file:
 ```
-name: exp_name
+name: 20m
 
-data: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
+data:
+  train_file: ./data/original/20m/20m_train.csv
+  test_file: ./data/original/20m/20m_test.csv
+# target: "M1"
+# drop_columns: ["M1"]
 
-train_ratio: 0.7
+# tune: True
+run: True
+
+adap_update: 1
+
+train_window: 168
+
+step: 24
+
+split_day: -1
 
 models:
-- lin_reg
-- lin_reg_intercept: 
-  - name: lin_reg
-  - params:
-    - intercept: True
-- ridge
-- simple_avg
-- pcr
-
-execution:
-  log: 1
-
-step: -1
-train_window: -1
-
-split_day: 0
-
 output_path: ./results/  # Directory to save the final trained model
 ```
-The test predictions are stored in: `./results/*filename*_*trainratio*_*trainwindow*_*step*_*daysplit*/*idx*_[python/julia]_results.csv`
-The test coefficients are stored in: `./results/*filename*_*trainratio*_*trainwindow*_*step*_*daysplit*/*idx*_*modelname*_coefs.csv`.
+Data can also be given with a train ratio and only a train file:
+```
+name: 20m
+
+data:
+  train_file: ./data/original/20m/20m_train.csv
+# target: "M1"
+# drop_columns: ["M1"]
+
+# tune: True
+run: True
+
+adap_update: 1
+
+train_window: 168
+train_ratio: 0.2
+
+step: 24
+
+split_day: -1
+
+models:
+output_path: ./results/  # Directory to save the final trained model
+```
+
+The test predictions for the example are stored in: `./results/filename_trainratio_trainwindow_step_daysplit/results/`
+The test coefficients for the example are stored in: `./results/filename_trainratio_trainwindow_step_daysplit/coefs/`
+The test error calculations for the example are stored in: `./results/filename_trainratio_trainwindow_step_daysplit/errors/`
 
 __step__ = {-1, n} : le pas d'avancé entre 2 réentrainement (et durée de prévision avec les mêmes coefficients), sans réentrainement. 
 - step: -1: les coéfficients de pondérations sont statiques; i.e. toutes prévisions sont faites avec les mêmes coéfficients
@@ -147,12 +133,24 @@ __train_window__ = {-1, n} : nombre de pas dans la fênetre d'entrainement
 __split_day__ = {peak, -1, n} : division de la journée, en tranche de $n$ pas. Pour garantir que le réentrainement se fait toujours à la même heure, n doit être un diviseur de 24. Entrainement se fait sur les mêmes tranches.
 - split_day: peak :  [[6, 7, 8, 9], [10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21], [22, 23, 0, 1, 2, 3, 4, 5]]
 
+__adap_update__ = \[0,1\] coefficient stabilisation parameter
+
+## Input Analysis
+
+Call the following to obtain a pdf with multiple graphs and html with errors and metrics on train ratio
+```
+ ./generate_data_analysis.sh IN_FILE OUT_DIR TARGET TRAIN_RATIO
+```
+
 
 ## Potential Source of Error:
-- Shell scripts need to be made executable
+- Shell scripts need to be made executable with the following command:
+```
+chmod +x the_script.sh
+```
 
 
-*Initial commit built on the work of Jerome Emery*
+<!-- *Initial commit built on the work of Jerome Emery* -->
 
 
 <!-- ### Steps to obtain clean the data:
