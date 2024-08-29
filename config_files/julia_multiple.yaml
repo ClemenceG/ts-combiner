@@ -1,79 +1,51 @@
-# final_training_testing.yaml
-
-name: perf_m2_500_to_1000_with_noise
-# name: m2_500_to_1000_with_noise
-
+name: 20m
 
 data:
-  # train_file: ./data/original/112023_012024_modeles_brutes.csv
-  # train_file: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
-  # train_file: ./data/synthetic_data/0_val.csv
-  # train_file: ./data/synthetic_data/m1_m2_inv_egal.csv
-  # train_file: ./data/synthetic_data/perf_halfed_m2.csv
-  # train_file: ./data/synthetic_data/m1_m2_base.csv
-  train_file: ./data/synthetic_data/perf_m2_500_to_1000_with_noise.csv
-  # train_file: ./data/synthetic_data/perf_m2_with_noise.csv
-  # train_file: ./data/synthetic_data/perf_m2_500_plus_300.csv
-  # train_file: ./data/synthetic_data/perf_m2_500_to_1000_plus300.csv
-  # train_file: ./data/synthetic_data/m1_m2_short.csv
+  train_file: ./data/original/20m/20m_train.csv
+  test_file: ./data/original/20m/20m_test.csv
 
-  # train_file: ./data/synthetic_data/m2_500_to_1000_plus300.csv
-  # train_file: ./data/synthetic_data/m2_500_to_1000_with_noise.csv
-
-# target: "M1"  
-# drop_columns: ["M1"]
-
+adap_update: 1
 run: True
 
 train_ratio: .7
-train_window: -1
+train_window: 168
 
-step: -1
+step: 24
 
 split_day: -1
 
 
 models:
-- glm:
-    name: glm
-    params:
-      fit_intercept: False
-- glmintercept:
-    name: glm
-    params:
-      fit_intercept: True
-- backslash:
-    name: backslash
-    params:
-      fit_intercept: False
-- backlashintercept:
-    name: backslash
-    params:
-      fit_intercept: True
-- qr_decomposition:
-    name: qr_decomposition
-    params:
-      fit_intercept: False
-- qr_decompositionintercept:
-    name: qr_decomposition
+# - glm:
+#     name: glm
+#     params:
+#       fit_intercept: True
+# - glmintercept:
+#     name: glm
+#     params:
+#       fit_intercept: False
+# - se_sum_positive:
+#     name: se_sum_positive
+#     params:
+#       fit_intercept: True
+# - se_sum_positiveintercept:
+#     name: se_sum_positive
+#     params:
+#       fit_intercept: False
+- se_positive:
+    name: se_positive
     params:
       fit_intercept: True
-- lin_constrained_highs:
-    name: linear_constrained
+- se_positiveintercept:
+    name: se_positive
     params:
       fit_intercept: False
-- lin_constrained_highsintercept:
-    name: linear_constrained
-    params:
-      fit_intercept: True
-# - ../../config_files/julia_configs/glm.yaml
-# - ../../config_files/julia_configs/backslash.yaml
-# - ../../config_files/julia_configs/lin_sconstrained_highs.yaml
 
 execution:
   log: 1
 
-output_path: ./results/synthetic_data/  # Directory to save the final trained model
+output_path: ./results/
+  # Directory to save the final trained model
 # output_path: ./results/ # ../../models/final/ # Directory to save the final trained model
 
 

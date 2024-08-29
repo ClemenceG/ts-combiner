@@ -1,56 +1,120 @@
-
-name: perf_m2_500_to_1000_with_noise
+name: 20m
 
 data:
-# MISSING: perfect_m2
-  # train_file: ./data/original/112023_012024_modeles_brutes.csv
-  # train_file: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
-  # train_file: ./data/synthetic_data/0_val.csv
-  # train_file: ./data/synthetic_data/m1_m2_inv_egal.csv
-  # train_file: ./data/synthetic_data/perf_halfed_m2.csv
-  # train_file: ./data/synthetic_data/m1_m2_base.csv
-  train_file: ./data/synthetic_data/perf_m2_500_to_1000_with_noise.csv
-  # train_file: ./data/synthetic_data/perf_m2_500_plus_300.csv
-  # train_file: ./data/synthetic_data/perf_m2_with_noise.csv
-  # train_file: ./data/synthetic_data/perf_m2_500_to_1000_plus300.csv
-  # train_file: ./data/synthetic_data/m1_m2_short.csv
-  # test_file: ./data/original/0_SIMULATIONS_RNP-BQ-TOP-DOWN-250_TCN.csv
-
-  
-  # train_file: ./data/synthetic_data/m2_500_to_1000_plus300.csv
-  # train_file: ./data/synthetic_data/m2_500_to_1000_with_noise.csv
+  train_file: ./data/original/20m/20m_train.csv
+  test_file: ./data/original/20m/20m_test.csv
 # target: "M1"
 # drop_columns: ["M1"]
 
-tune: True
+# tune: True
 run: True
 
-train_ratio: .7
-train_window: -1
+adap_update: 1
 
-step: -1
+train_ratio: .2
+train_window: 168
+
+step: 24
 
 split_day: -1
 
 models:
-  
-- ridge
-- coorddescent
-    # name: coorddescent
-    # params:
-    #   fit_intercept: True
-# - pcr_4:
+- simple_avg
+- invmse 
+# - ridgezerorobust:
+#     name: ridge
+#     params:
+#       fit_intercept: True
+#       lambda_: 0
+# - ridgezerorobustintercept:
+#     name: ridge
+#     params:
+#       fit_intercept: True
+#       lambda_: 0
+
+# - ridge:
+#     name: ridge
+#     params:
+#       fit_intercept: True
+#       lambda_: 1000
+# - ridgehalfrobustintercept:
+#     name: ridge
+#     params:
+#       fit_intercept: False
+#       lambda_: 0.5
+#       scale: True
+# - ridge07robustintercept:
+#     name: ridge
+#     params:
+#       fit_intercept: False
+#       lambda_: 0.7
+#       scale: True
+
+# - pcr_4intercept:
 #     name: pcr
 #     params:
 #       n_components: 4
-- lasso
-- simple_avg
-- pcr
-# - ridge_tuned:
+#       fit_intercept: False
+# - pcr_10intercept:
+#     name: pcr
+#     params:
+#       n_components: 10
+#       fit_intercept: False
+# - linear_reg_normal_eqintercept:
+#     name: linear_reg_normal_eq
+#     params:
+#       fit_intercept: False
+# - linear_reg_normal_eq:
+#     name: linear_reg_normal_eq
+#     params:
+#       fit_intercept: True
+
+
+# - ridgetenthrobustintercept:
 #     name: ridge
 #     params:
+#       fit_intercept: False
+#       lambda_: 0.1
+# - ridgehundredth:
+#     name: ridge
+#     params:
+#       fit_intercept: True
+#       lambda_: 0.01
+# - ridgethousandth:
+#     name: ridge
+#     params:
+#       fit_intercept: True
+#       lambda_: 0.001
+# - ridgetenth:
+#     name: ridge
+#     params:
+#       fit_intercept: True
+#       lambda_: 0.1
+# - ridgeone:
+#     name: ridge
+#     params:
+#       fit_intercept: True
+#       lambda_: 1
+# - ridgeintercept:
+#     name: ridge
+#     params:
+#       fit_intercept: False
+#       lambda_: 0.1
+# - coorddescent:
+#      name: coorddescent
+#      params:
+#        fit_intercept: True
+# - lasso:
+#     name: lasso_sklearn
+#     params:
 #       alpha: 0.01
-      # solver: sparse_cg
+#       fit_intercept: True
+# - ridge:
+#     name: ridge
+#     params:
+#       fit_intercept: True
+#       lambda_: 1000
+
 
 
 
