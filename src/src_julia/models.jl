@@ -4,117 +4,100 @@ using GLM: lm, coef
 using LinearAlgebra
 using Statistics
 
-export backslash, inverse, glm, pseudo_inverse, cholesky_decomposition, qr_decomposition, linear_constrained
+export inverse, glm, pseudo_inverse, cholesky_decomposition, qr_decomposition, mse_sum_positive, mse_positive
 export predict, get_model
 
+const models = Dict(
+    :glm => (X, y; fit_intercept=true) -> glm(X, y; fit_intercept=fit_intercept),
+    :qr_decomposition =>  (X, y; fit_intercept=true) -> qr_decomposition(X, y; fit_intercept=fit_intercept),
+    :se_sum_positive =>  (X, y; fit_intercept=true) -> se_sum_positive(X, y; time_limit_sec=60.0, lambda=1.0),
+    :se_positive =>  (X, y; fit_intercept=true) -> se_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0),
+)
 
-
-function backslash(X, y; fit_intercept=true, lambda=1.0) # Unstable for size(X, 2) = 1
-    if fit_intercept
-        X = [X ones(size(X, 1))]
-    end
-    (N = size(X, 1)) == length(y) || throw(DimensionMismatch())
-
-    w = get_weighting(lambda, size(X, 1))
-    w = sqrt.(w)
-
-    coef_ = (w .* X) \ (w .* y)
-
-    if !fit_intercept
-        push!(coef_, 0)
-    end
-    return coef_
-end
-
-function inverse(X, y; fit_intercept=true, lambda=1.0)
-    if fit_intercept
-        X = [X ones(size(X, 1))]
-    end
-    w = get_weighting(lambda, size(X, 1))
-
-    coef_ = inv(X' * Diagonal(w) * X) * (X' * Diagonal(w) * y)
-
-    if !fit_intercept
-        push!(coef_, 0)
-    end
-    return coef_
-end
 function glm(X, y; fit_intercept=true, lambda=1.0)
-    if fit_intercept
+    if !fit_intercept
         X = [X ones(size(X, 1))]
     end
     w = get_weighting(lambda, size(X, 1))
     coef_ = coef(lm(X, y; wts=w))
     
-    if !fit_intercept
-        push!(coef_, 0)
-    end
-    return coef_
-end
-function pseudo_inverse(X, y; fit_intercept=true, lambda=1.0)
     if fit_intercept
-        X = [X ones(size(X, 1))]
-    end
-    w = get_weighting(lambda, size(X, 1))
-    coef_ = pinv(X'  * Diagonal(w) * X) * (X'  * Diagonal(w) * y)
-    
-    if !fit_intercept
-        push!(coef_, 0)
-    end
-    return coef_
-end
-function cholesky_decomposition(X, y; fit_intercept=true, lambda=1.0)
-    if fit_intercept
-        X = [X ones(size(X, 1))]
-    end
-    w = get_weighting(lambda, size(X, 1))
-
-    coef_ = cholesky(Hermitian(X'  * Diagonal(w) * X)) \ (X' * Diagonal(w) * y)
-    
-    if !fit_intercept
         push!(coef_, 0)
     end
     return coef_
 end
 
 function qr_decomposition(X, y; fit_intercept=true, lambda=1.0)
-    if fit_intercept
+    if !fit_intercept
         X = [X ones(size(X, 1))]
     end
     w = get_weighting(lambda, size(X, 1))
 
     coef_ = qr(w .* X, Val{true}()) \ (w .*y)
     # coef_ = qr(X, Val{true}()) \ y
-    if !fit_intercept
+    if fit_intercept
         push!(coef_, 0)
     end
     return coef_
 end
 
-function linear_constrained(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0)
-    if fit_intercept
-        X = [X ones(size(X, 1))]
+function se_sum_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0)
+    
+    w = get_weighting(lambda, size(X, 1))
+    X = hcat(X, ones(size(X, 1)))
+
+
+    model = Model(HiGHS.Optimizer)
+    set_attribute(model, MOI.Silent(), true)
+    set_attribute(model, "time_limit", time_limit_sec)
+    set_time_limit_sec(model, time_limit_sec)
+    MOI.set(model, MOI.Silent(), true)
+    
+    @variable(model, coef[1:size(X, 2)] >= -50000)
+
+    @objective(model, Min, sum((X*coef - y).^2) * 10e-3)
+
+    if (fit_intercept)
+        @constraint(model, coef[end] == 0)
     end
+    @constraint(model, sum(coef[1:(size(X,2)-1)]) <= 1)
+    @constraint(model, coef[1:(size(X,2)-1)] >= 0)
+
+    optimize!(model)
+    @assert is_solved_and_feasible(model)
+    @show solution_summary(model)
+    coef_ = value.(coef)
+    # push!(coef_)
+    return coef_
+end
+
+function se_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0)
+
+    X = hcat(X, ones(size(X, 1)))
 
     w = get_weighting(lambda, size(X, 1))
 
     model = Model(HiGHS.Optimizer)
     set_time_limit_sec(model, time_limit_sec)
+    MOI.set(model, MOI.Silent(), true)
 
     @variable(model, coef[1:size(X, 2)] >= 0)
     # @objective(model, Min, sum(w.*(X*coef - y).^2))
-    @objective(model, Min, sum((X*coef - y).^2))
+    @objective(model, Min, sum((X*coef - y).^2)*10e-3)
 
-    @constraint(model, sum(coef) <= 1)
+    if fit_intercept
+        @constraint(model, coef[end] == 0)
+    end
+    @constraint(model, coef[1:(size(X, 2)-1)] >=0 )
+
     optimize!(model)
     @assert is_solved_and_feasible(model)
+
     coef_ = value.(coef)
 
-    if !fit_intercept
-        push!(coef_, 0)
-    end
     return coef_
 end
+
 
 function get_weighting(lambda::Float64, n::Int)
     0 < lambda <= 1.0 ? nothing : throw(AssertionError("Lambda must be between 0 and 1.0"))
@@ -122,17 +105,7 @@ function get_weighting(lambda::Float64, n::Int)
     return w
 end
 
-const models = Dict(
-#     ## OLS Models
-    :backslash => (X, y; fit_intercept=true) -> backslash(X, y; fit_intercept=fit_intercept),
-    :inverse =>  (X, y; fit_intercept=true)->inverse(X, y; fit_intercept=fit_intercept),
-    :glm => (X, y; fit_intercept=true) -> glm(X, y; fit_intercept=fit_intercept),
-#     # :pseudo_inverse => (X, y) -> pinv(X' * X) * (X' * y),
-    :pseudo_inverse => (X, y; fit_intercept=true) -> pseudo_inverse(X, y; fit_intercept=fit_intercept),
-    :cholesky_decomposition =>  (X, y; fit_intercept=true) -> cholesky_decomposition(X, y; fit_intercept=fit_intercept),
-    :qr_decomposition =>  (X, y; fit_intercept=true) -> qr_decomposition(X, y; fit_intercept=fit_intercept),
-    :linear_constrained =>  (X, y; fit_intercept=true) -> linear_constrained(X, y; fit_intercept=fit_intercept)
-)
+
 
 function get_model(name::Symbol)
     return models[name]
@@ -154,6 +127,63 @@ mutable struct pcr
     means_::Vector{Float64}
 end
 
+# ####################### DONT USE #######################
+function pseudo_inverse(X, y; fit_intercept=true, lambda=1.0)
+    if !fit_intercept
+        X = [X ones(size(X, 1))]
+    end
+    w = get_weighting(lambda, size(X, 1))
+    
+    coef_ = pinv(X'  * Diagonal(w) * X) * (X'  * Diagonal(w) * y)
+    
+    if fit_intercept
+        push!(coef_, 0)
+    end
+    return coef_
+end
+function cholesky_decomposition(X, y; fit_intercept=true, lambda=1.0)
+    if !fit_intercept
+        X = [X ones(size(X, 1))]
+    end
+    w = get_weighting(lambda, size(X, 1))
 
+    coef_ = cholesky(Hermitian(X'  * Diagonal(w) * X)) \ (X' * Diagonal(w) * y)
+    
+    if fit_intercept
+        push!(coef_, 0)
+    end
+    return coef_
+end
+# Don't Use:
+function inverse(X, y; fit_intercept=true, lambda=1.0)
+    if !fit_intercept
+        X = [X ones(size(X, 1))]
+    end
+    w = get_weighting(lambda, size(X, 1))
+
+    coef_ = inv(X' * Diagonal(w) * X) * (X' * Diagonal(w) * y)
+
+    if fit_intercept
+        push!(coef_, 0)
+    end
+    return coef_
+end
+# Don't Use:
+function backslash(X, y; fit_intercept=true, lambda=1.0) # Unstable for size(X, 2) = 1
+    if !fit_intercept
+        X = [X ones(size(X, 1))]
+    end
+    (N = size(X, 1)) == length(y) || throw(DimensionMismatch())
+
+    w = get_weighting(lambda, size(X, 1))
+    w = sqrt.(w)
+
+    coef_ = (w .* X) \ (w .* y)
+
+    if fit_intercept
+        push!(coef_, 0)
+    end
+    return coef_
+end
 
 end
