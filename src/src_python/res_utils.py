@@ -2,6 +2,7 @@ import pandas as pd
 import os
 # Durbins Watson Test from Statsmodels
 from statsmodels.stats.stattools import durbin_watson
+import matplotlib.pyplot as plt
 
 names_meta = {
     'invmse': 'Inverse MSE',
@@ -463,3 +464,46 @@ def read_coefs(folder_path, models):
         
     return coef_dict, col_names
 
+
+
+def plot_coefs_vs_time(coef_dict, exp_name, start_idx=0, end_idx=-1, figsize=(25, 30), outpath=None):
+
+    # print(exp_name)
+
+    subplot_labels = [k for k in coef_dict.keys()]
+    rm = ['simple_avg', 'lin_constrained_highsintercept', 'backslash', 'backslashintercept', 'backlashintercept', 'glmintercept', 'glm']
+
+    for name in rm:
+        if name in subplot_labels: 
+            print('Remvoing', name)
+            subplot_labels.remove(name)
+    print(subplot_labels)
+    subplot_labels = [convert_model_names(lab) for lab in subplot_labels]
+
+    print(subplot_labels)
+    fig, axes = plt.subplots(len(subplot_labels), 1, figsize=figsize, constrained_layout=True)
+
+    curr_dict = coef_dict
+    i = 0 
+    for meta in curr_dict.keys():
+        if meta in rm: continue
+        for base, base_coefs in curr_dict[meta].items():
+            
+            axes[i].plot(curr_dict[meta].index[start_idx:end_idx], base_coefs.values[start_idx:end_idx], label=str(base))
+        i += 1
+
+
+    for i in range(len(subplot_labels)):
+        axes[i].set_ylim(-.5, 1.5) 
+        axes[i].set_title(subplot_labels[i])  
+        axes[i].grid(True)  
+
+    axes[-1].legend()
+    axes[-1].set_xlabel('Time')
+    axes[0].set_ylabel('Value')  
+    # fig.suptitle(f'Model Coefficients vs. Time for {exp_name} Data')
+    idx = 0
+    if outpath is not None:
+        while os.path.exists(f'{outpath}/coefs_{exp_name}_{idx}.png'): idx += 1
+        plt.savefig(f'{outpath}/coefs_{exp_name}_{idx}.png')
+    plt.show()
