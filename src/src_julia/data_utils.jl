@@ -42,7 +42,7 @@ function _drop_cols(raw_df, addi_cols_to_drop::Vector{Symbol})
             continue
         end
     end
-    println("No cols dropped")
+    # println("No cols dropped")
     return raw_df
 end
 
@@ -56,15 +56,11 @@ function extract_df_from_csv(filename::String; drop_cols::Vector{Symbol}=[])
     select!(raw_df, [k for (k,v) in pairs(eachcol(raw_df)) if !all(ismissing, v)])
     
     dropmissing!(raw_df)
-    println(last(raw_df, 5))
-    
     # Convert :date col to datetime  
     if typeof(raw_df[:, :date]) == Vector{Int}
         println("Converting date to string")
         raw_df[!, :date] = string.(raw_df[!, :date])
     end
-    
-    print(typeof(raw_df[:, :date]))
     
     if typeof(raw_df[:, :date]) != Vector{DateTime}
         raw_df[!,:date]= _time_parser.(raw_df[!,:date])
@@ -72,24 +68,16 @@ function extract_df_from_csv(filename::String; drop_cols::Vector{Symbol}=[])
 
     # Column direction cleaning
     df = _drop_cols(raw_df, drop_cols)
-#     df = select(df, Not([:y])) #################################### DROPPING Y
-    
 
-    # Split target vs features
-    # target_column = :BQ
-    # df_X = select(df, Not([target_column]))
-    # y = df[!, target_column]
-        # # Extract features for calculations
-    # X = Array{Float64, 2}(select(df_X, Not([:date])))
 
     println(first(df, 5))
-    # println(last(df, 5))
-
-
+    println(last(raw_df, 5))
+    
     println("Column Names :", names(df))
     start_datetime = df[1, :date]
     end_datetime = last(df[!, :date])
     day_cnt = size(df)[1]/24
+    println("For $filename")
     println("Start Date: $start_datetime \nEnd Date: $end_datetime \nTotal Days: $day_cnt\n")
     return df
 end
@@ -156,12 +144,11 @@ function load_data_and_config(config_file::String, data_file::String="")
     end
 
     drop_cols = haskey(config, :drop_columns) ? push!(config[:drop_columns], "Unnamed: 6") : ["Unnamed: 6"]
-    println(drop_cols)
 
     train_file = config[:data][:train_file]
-    println(train_file)
+    println("Training data ", train_file)
 
-    if haskey(config[:data], :test_file)
+    if haskey(config[:data], :test_file) && data_file == ""
         test_file = config[:data][:test_file]
         data_dict = Dict(
             :train => extract_df_from_csv(train_file, drop_cols=Symbol.(drop_cols)),
@@ -171,12 +158,14 @@ function load_data_and_config(config_file::String, data_file::String="")
         train_ratio = size(data_dict[:train], 1) / size(df, 1)
         config[:train_ratio] = floor(train_ratio *10000) / 10000
         train_ratio = config[:train_ratio]
+        println("Using Test File: ", config[:data][:test_file])
     elseif haskey(config, :train_ratio)
-        println()
+        println("Train ratio provided", config[:train_ratio])
         df = extract_df_from_csv(train_file, drop_cols=Symbol.(drop_cols))
         train_ratio = config[:train_ratio]
     else
         df = extract_df_from_csv(train_file, drop_cols=Symbol.(drop_cols))
+        println("Train ratio not provided, using default 80%")
         train_ratio = 0.8
     end
     

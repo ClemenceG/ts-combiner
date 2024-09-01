@@ -313,7 +313,7 @@ if __name__ == '__main__':
 
     
     df, config, train_ratio = load_and_update_config_data(config_file, data_file, out_dir, name, train_ratio, train_window, adap_update)
-    print('-'*50, f'Config: {config}', '-'*50)
+    # print('-'*50, f'Config: {config}', '-'*50)
     #### Get config parameters
     dfs = get_data_splits(df, config)
     for i, df in enumerate(dfs):

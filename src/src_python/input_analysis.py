@@ -31,8 +31,16 @@ def plot_correlation_matrix(corr_matrix, pdf, title=None):
     pdf.savefig()
     plt.close()
 
-def generate_pairplot(df, pdf):
-    sns.pairplot(df, hue='BQ', palette='coolwarm')
+
+def generate_pairplot(df, pdf, target='BQ'):
+    sns.pairplot(df, hue=target, palette='coolwarm')
+    plt.title(f'Pairplot of Data with {target} as hue')
+    pdf.savefig()
+    plt.close()
+
+def generate_pairplot_error(df, pdf):
+    sns.pairplot(df)
+    plt.title('Pairplot of Errors')
     pdf.savefig()
     plt.close()
 
@@ -55,7 +63,7 @@ def group_by_hour(df, group, models):
     df_grouped_std = df.groupby(group).std()
     return df_grouped, df_grouped_std
 
-def plot_group_by(df, models, target, pdf, xlabel='Hour of the Day', ylabel='AE', group='hour', resids=True, std=False):
+def plot_group_by(df, models, target, pdf, ylabel='AE', group='hour', resids=True, std=False):
     plt.figure(figsize=(20, 10))
     df_mean, df_std = group_by_hour(df, group, models) 
     for mod in models:
@@ -70,8 +78,68 @@ def plot_group_by(df, models, target, pdf, xlabel='Hour of the Day', ylabel='AE'
     
     plt.legend()
     plt.ylabel(ylabel)
+    xlabel = f'{group.capitalize()}'
     plt.xlabel(xlabel)
     plt.title(f'Mean {ylabel} per {group.capitalize()}')
+    pdf.savefig()
+    plt.close()
+
+def group_by_two(df, group1, group2,):
+    # Create new columns for grouping
+    if group1 == 'year':
+        df['year'] = df.index.year
+    elif group1 == 'hour':
+        df['hour'] = df.index.hour
+    elif group1 == 'day':
+        df['day'] = df.index.day
+    elif group1 == 'month':
+        df['month'] = df.index.month
+    elif group1 == 'day_of_week':
+        df['day_of_week'] = df.index.weekday
+    else: 
+        print('Invalid group1')
+        return None, None
+    
+    if group2 == 'year':
+        df['year'] = df.index.year
+    elif group2 == 'hour':
+        df['hour'] = df.index.hour
+    elif group2 == 'day':
+        df['day'] = df.index.day
+    elif group2 == 'month':
+        df['month'] = df.index.month
+    elif group2 == 'day_of_week':
+        df['day_of_week'] = df.index.weekday
+    else: 
+        print('Invalid group2')
+        return None, None
+    
+    # Group by both categories
+    df_grouped = df.groupby([group1, group2]).mean()
+    df_grouped_std = df.groupby([group1, group2]).std()
+    return df_grouped, df_grouped_std
+
+def plot_by_two_groups(df, models, target, pdf, ylabel='AE', group1='hour', group2='day_of_week'):
+    mean_group, _ = group_by_two(se, group1, group2)
+    # print(mean_group)
+    combined = []
+    mean_group = mean_group.reset_index()
+    for i in range(mean_group.shape[0]):
+        combined.append(f"{group1}: {int(mean_group.loc[i][group1])} - {group2}: {int(mean_group.loc[i][group2])}")
+        
+    mean_group['combined'] = combined
+    x_labels = mean_group['combined']
+    plt.figure(figsize=(20, 10))
+    for mod in models:
+        if mod != target:
+            plt.plot(x_labels, mean_group[mod], label=mod)
+
+    plt.xticks(rotation=90) 
+    plt.xlabel(f'{group1} - {group2}')
+    plt.ylabel(ylabel)
+    plt.title(f'Mean {ylabel} per {group1} and {group2}')
+    plt.legend()
+    plt.tight_layout()
     pdf.savefig()
     plt.close()
 
@@ -101,6 +169,7 @@ def plot_specific_date(df, day, month, year, models, target, pdf, xlabel='Time',
     pdf.savefig()
     plt.close()
 
+
 def plot_autocorrelation(df, target, models, pdf):
     for lag_n in [48, 200, 1000]:
         cross_corr = {}
@@ -118,10 +187,17 @@ def plot_autocorrelation(df, target, models, pdf):
         plt.figure(figsize=(20, 10))
         plt.plot(cross_corr_df)
         plt.xticks(rotation=90)
+        # plt.legend()
+        plt.title(f'AutoCorrelation')
         pdf.savefig()
         plt.close()
-        pd.plotting.lag_plot(df[target], lag=lag_n).get_figure().savefig(pdf, format='pdf')
-        plt.close()
+
+def plot_lag_plots(df, target, pdf):
+    axes, fig = plt.subplots(2, 3, figsize=(20, 10))
+    for i, lag_n in enumerate([12, 24, 48, 96, 168, 192]):
+        axes[i//3, i%3] =  pd.plotting.lag_plot(df[target], lag=lag_n).get_figure()
+    pdf.savefig()
+    plt.close()
 
 
 if __name__ == "__main__":
@@ -143,11 +219,14 @@ if __name__ == "__main__":
         raise ValueError(f"Target variable {target} not found in dataset")
     models.remove(target)
 
-    corr_ = df.corr()
-    se =  pd.DataFrame(df)
+    # Calculations
+    corr_ = df_train.corr()
+    error = X_train.sub(y_train, axis=0)
+    se =  pd.DataFrame(df_train)
     se = se.sub(df[target], axis=0)
     se.drop(columns=[target], inplace=True)
     se = se.apply(lambda x: x**2)
+
     # Store data summary
     name = csv_file.split('.')[0].split('/')[-1]
     out_dir = f"{out_dir}/{name}"
@@ -156,12 +235,15 @@ if __name__ == "__main__":
     # Create a PDF to store all plots
     pdf_path = f"{out_dir}/all_plots.pdf"
     with PdfPages(pdf_path) as pdf:
-        generate_pairplot(df_train, pdf)
+
+        generate_pairplot(df_train, pdf, target=target)
+        generate_pairplot_error(error, pdf)
         plot_correlation_matrix(corr_, pdf)
         plot_group_by(se, models, target, pdf, ylabel='SE', group='hour')
         plot_group_by(se, models, target, pdf, ylabel='SE', group='month')
         plot_group_by(se, models, target, pdf, ylabel='SE', group='day_of_week')
-        plot_group_by(se, models, target, pdf, ylabel='SE', group='year')
+        plot_by_two_groups(se, models, target, pdf, ylabel='SE', group1='hour', group2='day_of_week')
+        plot_by_two_groups(se, models, target, pdf, ylabel='SE', group1='month', group2='year')
 
         # plot autocorrelation
         plot_autocorrelation(df_train, target, models, pdf)

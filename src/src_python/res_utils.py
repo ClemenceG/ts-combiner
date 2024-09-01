@@ -92,7 +92,7 @@ def convert_metric_names(name):
     if name in metric_names:
         return metric_names[name]
     else:
-        print('Not found:', name)
+        # print('Not found:', name)
         return name
     
 
@@ -219,7 +219,7 @@ def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error'
                     elif len(metric_col.split('_')) > 2 and (metric_col.split('_')[-2]+'_'+metric_col.split('_')[-1]) in metrics:
                         metric_name = metric_col.split('_')[-2]+'_'+metric_col.split('_')[-1]
                     else:
-                        print(f'Pass {metric_col}')
+                        # print(f'Pass {metric_col}')
                         continue
                     # print(f'Processing {metric_col}')
                     
@@ -230,8 +230,8 @@ def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error'
 
                     # Error Metrics
                     elif metric_name.endswith(error_suffix):
-                        quantiles = curr_df[metric_col].quantile([0.25, 0.5, 0.75]).to_dict()
-                        summary[col].update({f'{metric_name}_quantile_{k}': v for k, v in quantiles.items()})
+                        # quantiles = curr_df[metric_col].quantile([0.25, 0.5, 0.75]).to_dict()
+                        # summary[col].update({f'{metric_name}_quantile_{k}': v for k, v in quantiles.items()})
                         
                         mean = curr_df[metric_col].mean()
                         std = curr_df[metric_col].std()

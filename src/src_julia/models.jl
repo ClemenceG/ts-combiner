@@ -65,7 +65,7 @@ function se_sum_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1
 
     optimize!(model)
     @assert is_solved_and_feasible(model)
-    @show solution_summary(model)
+    # @show solution_summary(model)
     coef_ = value.(coef)
     # push!(coef_)
     return coef_

@@ -72,7 +72,7 @@ function run_models(i, df, config, train_ratio)
 
 
     for name in config[:models]
-        println("Running model: $name")
+        println("-----------------Running model: $name-----------------")
         run_name, model_fn, params = get_model_attrbs(name, X, y, config)
         if get(config, :run, true)
             adap_update = get(config, :adap_update, 1.0)
@@ -183,8 +183,7 @@ function store_coefs_results(coefs, results, config, coef_dates, results_dates, 
     errors_summaries_list = []
 
     for (model_name, curr_res) in results
-        @show typeof(curr_res)
-        @show model_name
+        
 
         res_df = DataFrame(date=results_dates, prediction=curr_res)
         write(joinpath(res_path, "$(i-1)_$(model_name).csv"), res_df)
@@ -215,11 +214,8 @@ function store_coefs_results(coefs, results, config, coef_dates, results_dates, 
         println("Errors saved to $(errors_path)/$(i-1)_errors.csv")
     else
         past_err_df = DataFrame(File(joinpath(errors_path, "$(i-1)_errors.csv")))
-        println(names(past_err_df))
-        println(names(curr_err_summ))
         errors_combined_df = vcat(past_err_df, curr_err_summ)
         write(joinpath(errors_path, "$(i-1)_errors.csv"), errors_combined_df)
-        println(first(errors_combined_df, 10))
         println("Errors combined with previous saved to $(errors_path)/$(i-1)_errors.csv")
     end
     # res_df = DataFrame(results)
@@ -241,6 +237,7 @@ function main()
 
     config_file, data_file, train_ratio, out_dir, name, train_window = ARGS[1], ARGS[2], ARGS[3], ARGS[4], ARGS[5], ARGS[6]
     adap_update = ARGS[7]
+    @info "Config File: $config_file"
 
     df, config, train_ratio_config = load_data_and_config(config_file, data_file)
     train_ratio = train_ratio == "" ? train_ratio_config : parse(Float64, train_ratio)
@@ -255,7 +252,6 @@ function main()
     config[:name] = name
     config[:train_window] = train_window
     config[:split_str] = string(train_ratio)
-    @info "Config File: $config"
     if adap_update != ""
         config[:adap_update] = parse(Float64, adap_update)
     end

@@ -16,22 +16,22 @@ split_day: -1
 
 
 models:
-# - glm:
-#     name: glm
-#     params:
-#       fit_intercept: True
-# - glmintercept:
-#     name: glm
-#     params:
-#       fit_intercept: False
-# - se_sum_positive:
-#     name: se_sum_positive
-#     params:
-#       fit_intercept: True
-# - se_sum_positiveintercept:
-#     name: se_sum_positive
-#     params:
-#       fit_intercept: False
+- glm:
+    name: glm
+    params:
+      fit_intercept: True
+- glmintercept:
+    name: glm
+    params:
+      fit_intercept: False
+- se_sum_positive:
+    name: se_sum_positive
+    params:
+      fit_intercept: True
+- se_sum_positiveintercept:
+    name: se_sum_positive
+    params:
+      fit_intercept: False
 - se_positive:
     name: se_positive
     params:

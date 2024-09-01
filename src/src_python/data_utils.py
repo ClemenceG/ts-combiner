@@ -22,7 +22,7 @@ def get_data_splits(df, config):
             print('Invalid split_day value. Splitting data into one group')
             dfs = [df]
 
-        print('Unique hours in each group', df.index.hour.value_counts())
+        # print('Unique hours in each group', df.index.hour.value_counts())
         # for i, df in enumerate(dfs): print(f'DF {i} shape : {df.shape}')
     else:
         dfs = [df]
@@ -48,25 +48,31 @@ def load_data_and_config(config_file, data_file=''):
 
     
     drop_cols = config['drop_columns'].append('Unnamed: 6') if 'drop_columns' in config.keys() else ['Unnamed: 6']
-    print(drop_cols)
+    # print(drop_cols)
 
     train_file = config['data']['train_file']
 
-    if 'test_file' in config['data'].keys():
+    if 'test_file' in config['data'].keys() and data_file == '':
         train_df = read_raw_data_csv(train_file, drop_cols=drop_cols) 
         test_df = read_raw_data_csv(config['data']['test_file'], drop_cols=drop_cols)
-        print(f'Concatenating {train_df.head()} and {test_df.head()}')
+        # print(f'Concatenating {train_df.head()} and {test_df.head()}')
         df = pd.concat([train_df, test_df], axis=0)
         train_ratio = train_df.shape[0] / df.shape[0]
         config['train_ratio'] = math.floor(train_ratio *10000)/10000
         train_ratio = float(config['train_ratio'])
-    else:
+        print(f'Using test file', config['data']['test_file'])
+    elif 'train_ratio' in config.keys():
         df = read_raw_data_csv(train_file, drop_cols=drop_cols)
 
         train_ratio =  float(config['train_ratio']) if 'train_ratio' in config.keys() else 0.8
         assert train_ratio <= 1 and train_ratio >= 0, "Train Ratio must be between 0,1"
         print(f'Splitting {data_file} into train/test data with train ratio {train_ratio}') 
         # train_ratio = float(config['train_ratio'])
+        config['train_ratio'] = train_ratio
+    else:
+        print('No train_ratio specified in config file. Defaulting to 0.8')
+        df = read_raw_data_csv(train_file, drop_cols=drop_cols)
+        train_ratio = 0.8
         config['train_ratio'] = train_ratio
 
         
@@ -166,8 +172,8 @@ def _drop_cols(df, drop_cols):
         if col in df.columns:
             print(f'Dropping {col}')
             df.drop(col, axis=1, inplace=True) 
-        else:
-            print(f'{col} not found in column names')
+        # else:
+            # print(f'{col} not found in column names')
     print(f'Columns: {df.columns}')
     return df
 import yaml

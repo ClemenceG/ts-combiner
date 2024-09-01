@@ -3,6 +3,8 @@ import sys
 from res_utils import read_results, get_nb_splits
 import os
 
+
+
 if __name__  == "__main__":
     in_path = sys.argv[1]
     print(in_path)
@@ -14,4 +16,20 @@ if __name__  == "__main__":
 
     res = read_results(res_path)
     print(res)
+
+    # Generate summary and store
+
+    # Select best model in base models, selecting the best base model
+
+    # Generate plots for ensemble models and best base model
+
+    # Duration and period of best ensemble method being best
+
+    
+    ### Coefficients
+
+    # Average coefficient and std for each coef
+    
+    # plot coef for each Model
+
 

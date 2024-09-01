@@ -21,53 +21,48 @@ split_day: -1
 models:
 - simple_avg
 - invmse 
-# - ridgezerorobust:
-#     name: ridge
-#     params:
-#       fit_intercept: True
-#       lambda_: 0
-# - ridgezerorobustintercept:
-#     name: ridge
-#     params:
-#       fit_intercept: True
-#       lambda_: 0
+- ridgezerorobust:
+    name: ridge
+    params:
+      fit_intercept: True
+      lambda_: 0
+- ridgezerorobustintercept:
+    name: ridge
+    params:
+      fit_intercept: True
+      lambda_: 0
 
-# - ridge:
-#     name: ridge
-#     params:
-#       fit_intercept: True
-#       lambda_: 1000
-# - ridgehalfrobustintercept:
-#     name: ridge
-#     params:
-#       fit_intercept: False
-#       lambda_: 0.5
-#       scale: True
-# - ridge07robustintercept:
-#     name: ridge
-#     params:
-#       fit_intercept: False
-#       lambda_: 0.7
-#       scale: True
+- ridgehalfrobustintercept:
+    name: ridge
+    params:
+      fit_intercept: False
+      lambda_: 0.5
+      scale: True
+- ridge07robustintercept:
+    name: ridge
+    params:
+      fit_intercept: False
+      lambda_: 0.7
+      scale: True
 
-# - pcr_4intercept:
-#     name: pcr
-#     params:
-#       n_components: 4
-#       fit_intercept: False
-# - pcr_10intercept:
-#     name: pcr
-#     params:
-#       n_components: 10
-#       fit_intercept: False
-# - linear_reg_normal_eqintercept:
-#     name: linear_reg_normal_eq
-#     params:
-#       fit_intercept: False
-# - linear_reg_normal_eq:
-#     name: linear_reg_normal_eq
-#     params:
-#       fit_intercept: True
+- pcr_4intercept:
+    name: pcr
+    params:
+      n_components: 4
+      fit_intercept: False
+- pcr_10intercept:
+    name: pcr
+    params:
+      n_components: 10
+      fit_intercept: False
+- linear_reg_normal_eqintercept:
+    name: linear_reg_normal_eq
+    params:
+      fit_intercept: False
+- linear_reg_normal_eq:
+    name: linear_reg_normal_eq
+    params:
+      fit_intercept: True
 
 
 # - ridgetenthrobustintercept:
