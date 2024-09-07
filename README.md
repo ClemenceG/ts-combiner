@@ -75,15 +75,16 @@ name: 20m
 data:
   train_file: ./data/original/20m/20m_train.csv
   test_file: ./data/original/20m/20m_test.csv
+
 # target: "M1"
 # drop_columns: ["M1"]
+
+train_window: 168
 
 # tune: True
 run: True
 
 adap_update: 1
-
-train_window: 168
 
 step: 24
 
@@ -108,13 +109,13 @@ data:
 # target: "M1"
 # drop_columns: ["M1"]
 
+train_window: 168
+train_ratio: 0.2
+
 # tune: True
 run: True
 
 adap_update: 1
-
-train_window: 168
-train_ratio: 0.2
 
 step: 24
 
