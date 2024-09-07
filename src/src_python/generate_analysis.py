@@ -1,5 +1,5 @@
 from data_utils import read_raw_data_csv, split_train_test
-from res_utils import apply_and_summarize_metrics, display_summary
+from res_utils import apply_and_summarize_metrics, display_summary, read_results
 import sys
 import numpy as np
 import pandas as pd
@@ -205,10 +205,20 @@ if __name__ == "__main__":
     for v in [csv_file, out_dir, target, ratio]:
         if not v or v == "":
             raise ValueError("Please provide all the required arguments")
-        
-    print(f"Reading data from {csv_file}")
-    df = read_raw_data_csv(csv_file)
+    print(os.path.exists(csv_file))
+    if csv_file.split('.')[-1] != 'csv' and os.path.isdir(csv_file):
+        print(f"Reading data from folder {csv_file}")
+
+        df = read_results(csv_file)
+    elif csv_file.split('.')[-1] != 'csv':
+        print(f"Reading data from csv {csv_file}")
+        df = read_raw_data_csv(csv_file)
+
+    
     print(df.head())
+    print("Nan values in dataset: ", df.isna().sum().sum())
+    df.dropna(inplace=True, axis=0) 
+
     df_dict = split_train_test(df, float(ratio))
     df_train = df_dict['train']
 
@@ -226,6 +236,7 @@ if __name__ == "__main__":
     se = se.sub(df[target], axis=0)
     se.drop(columns=[target], inplace=True)
     se = se.apply(lambda x: x**2)
+    print(se.head())
 
     # Store data summary
     name = csv_file.split('.')[0].split('/')[-1]
@@ -241,12 +252,14 @@ if __name__ == "__main__":
         plot_correlation_matrix(corr_, pdf)
         plot_group_by(se, models, target, pdf, ylabel='SE', group='hour')
         plot_group_by(se, models, target, pdf, ylabel='SE', group='month')
-        plot_group_by(se, models, target, pdf, ylabel='SE', group='day_of_week')
-        plot_by_two_groups(se, models, target, pdf, ylabel='SE', group1='hour', group2='day_of_week')
-        plot_by_two_groups(se, models, target, pdf, ylabel='SE', group1='month', group2='year')
+        # plot_group_by(se, models, target, pdf, ylabel='SE', group='day_of_week')
+        # plot_by_two_groups(se, models, target, pdf, ylabel='SE', group1='day_of_week', group2='hour')
+        # plot_by_two_groups(se, models, target, pdf, ylabel='SE', group1='year', group2='month')
 
         # plot autocorrelation
-        plot_autocorrelation(df_train, target, models, pdf)
+        # plot_autocorrelation(df_train, target, models, pdf)
+        # plot_autocorrelation(se, target, models, pdf)
+
 
     # Summarize metrics
     _, errors, errors_summary = apply_and_summarize_metrics(X_train, y_train, models, 0)

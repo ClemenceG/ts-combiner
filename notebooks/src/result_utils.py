@@ -28,6 +28,11 @@ def read_results(folder_names, RES_DIR):
 
         folder_path = os.path.join(RES_DIR, folder_names[folder_idx])
         folder_path = os.path.join(folder_path, 'results')
+        try:
+            files = os.listdir(folder_path)
+        except FileNotFoundError as e:
+            print('Folder not found:', folder_path)
+            continue
         # res_files =  ['python_results.csv', 'julia_results.csv']
 
         nb_splits = get_nb_splits(folder_path)
@@ -38,7 +43,7 @@ def read_results(folder_names, RES_DIR):
         for n in range(nb_splits): results[folder_names[folder_idx]][n] = []
         nb_preds = 0
         
-        for fn in os.listdir(folder_path):
+        for fn in files:
             if not fn.endswith('.csv'):
                 continue
             fn_split = fn.split('.')[0].split('_')
@@ -87,8 +92,13 @@ def read_results(folder_names, RES_DIR):
 def read_coefs(folder_path, models):
     coef_dict = {}
     col_names = []
+    try:
+        files = os.listdir(folder_path)
+    except FileNotFoundError as e:
+        print('Folder not found:', folder_path)
+        return coef_dict, col_names
 
-    for coef_file in os.listdir(folder_path):
+    for coef_file in files:
         if not coef_file.endswith('.csv'): continue
 
         # folder_path = os.path.join(folder_path, coef_file)

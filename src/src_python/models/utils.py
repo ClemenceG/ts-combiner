@@ -1,25 +1,28 @@
 import numpy as np
 import importlib
 models = {
-    "linear_reg_coorddescent": ("sklearn.linear_model","LinearRegression"),
-    "lasso_sklearn": ("sklearn.linear_model","Lasso"),
-    "ridge_sklearn": ("sklearn.linear_model","Ridge"),
-    "simple_avg": ("models.linear_models","SimpleAverage"),
-    "pcr": ("models.linear_models","PCR"),
-    "svd_lr": ("models.linear_models","SVDLR"),
-    "invmse": ("models.linear_models","InverseMSE"),
-    "ridge": ("models.linear_models","RidgeNormalEquation"),
-    "linear_reg_normal_eq": ("models.linear_models","LinearNormalEquation"),
+    "Linear Regression (Coord. Descent)": ("sklearn.linear_model","LinearRegression"),
+    "Lasso (Coord. Descent)": ("sklearn.linear_model","Lasso"),
+    "Ridge (Coord. Descent)": ("sklearn.linear_model","Ridge"),
+    "Uniform Weights": ("models.linear_models","UniformWeights"),
+    "PCA + Regression": ("models.linear_models","PCR"),
+    "SVD + OLS": ("models.linear_models","SVDLR"),
+    "Inverse MSE": ("models.linear_models","InverseMSE"),
+    "Ridge Regression": ("models.linear_models","RidgeNormalEquation"),
+    "OLS": ("models.linear_models","LinearNormalEquation"),
     "decision_tree_regressor": ("sklearn.tree","DecisionTreeRegressor"),
     "ada_boost_decision_tree": ("models.non_linear_models","AdaBoostDecisionTree"),
+    "Outperformance": ("models.linear_models","Outperformance"),
+    "Min Variance Correlated": ("models.linear_models","MVLUE"),
+    "Min Variance Uncorrelated": ("models.linear_models","MVLUENoCorrelation"),
 }
 
 grid_tuning_params = {
     'coorddescent': {'fit_intercept': [True, False]},
     'ridge': {'alpha': [0.001, 0.1, 0.001, 1, 10], 'fit_intercept': [True, False]},
     'lasso': {'alpha': [0.001, 0.1, 1, 10], 'fit_intercept': [True, False]},
-    'pcr': {'n_components': [4, 5, 6, 7, 8, 9, 10], 'fit_intercept': [False]},
-    'ridge': {'fit_intercept':[True, False], 'lambda_': [0.01, 0.1, 1, 10, 100, 1000]},
+    "PCA + Regression": {'n_components': [4, 5, 6, 7, 8, 9, 10], 'fit_intercept': [False]},
+    "Ridge Regression": {'fit_intercept':[True, False], 'lambda_': [0.01, 0.1, 0.4, 0.5, 0.6, 0.65, 1, 10, 100, 1000]},
     'decision_tree_regressor': {'max_depth': [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]},
 }
 

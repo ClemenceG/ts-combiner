@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 
 def calculate_error(actual, predicted):
     return predicted - actual
@@ -23,3 +24,19 @@ def calculate_overperformance(base_errs, predicted):
 
 def calculate_times_underperformed(base_errs, predicted):
     return predicted > base_errs 
+
+def calc_mape(y_true, y_pred):
+    return np.mean(np.abs((y_true - y_pred) / y_true)) * 100
+
+def calc_mae(y_true, y_pred):
+    return np.mean(np.abs(y_true - y_pred))
+
+def calc_rmse(y_true, y_pred):
+    return np.sqrt(np.mean(np.square(y_true - y_pred)))
+
+def calc_mse(y_true, y_pred):
+    return np.mean(np.square(y_true - y_pred))
+
+def calc_all(y_true, y_pred):
+    res = [calc_mape(y_true, y_pred), calc_mae(y_true, y_pred), calc_rmse(y_true, y_pred), calc_mse(y_true, y_pred)]
+    return res

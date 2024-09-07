@@ -25,15 +25,23 @@ def get_model_attrbs(name, X, y, config):
         run_name = name
     elif type(name) == dict:
         run_name = list(name.keys())[0]
+        if 'name' not in name[run_name]:
+            raise ValueError('Model dictionary must have keys "name" and "params"')
+            exit(1)
+        
         model_name = name[run_name]['name']
-        params = name[run_name]['params']
+        if 'params' in name[run_name]:
+            params = name[run_name]['params']
+        else:
+            params = {}
     else:
         raise ValueError('Model name must be a string or a dictionary')
         exit(1)
 
     if config.get('tune', False):
-        print(f'Tuning model {model_name}...')
-        params = tune_model(model_name, params, X, y, config)
+        # print(f'Tuning model {model_name}...')
+        params, surfix = tune_model(model_name, params, X, y, config)
+        run_name += surfix
 
     model_class = get_model(model_name)
     return run_name, model_class, params
@@ -70,6 +78,7 @@ def run_models(i, df, config, train_ratio):
     for model_info in config['models']:
         print(f'Running model {model_info}...')
         run_name, model_class, params = get_model_attrbs(model_info, X, y, config)
+        
         model = model_class(**params)
         # print('Running model:', run_name)
         if config.get('run', True):
@@ -105,8 +114,10 @@ def run_train_test(model, X, y, step, train_window, end_train, adap_update=1.0) 
     coefs = np.zeros((tot_iters, X.shape[1]+1))
     results = np.zeros((tot_preds))
     coef_dates = []
+
     # print('end_train:', end_train)
     # print('X_shape:', X.shape)
+    
     for cntr in range(end_train, n+1, step):
         idx = ((cntr-end_train)//step) 
         # Train Model
@@ -158,14 +169,19 @@ def tune_model(model_name, params, X, y, config) -> dict:
     
     if params == {}:
         print(f"Skipping tuning for {model_name}")
-        return {}
+        return {}, ''
+    
+    for v in params.values(): 
+        if type(v) != list: 
+            print(f"Skipping tuning for {model_name}")
+            return params, ''
 
     grid_search = GridSearchCV(model_class(), params, cv=5, scoring='neg_mean_squared_error')
     grid_search.fit(X, y)
     print(f"Best parameters for {model_class}: {grid_search.best_params_}")
     store_tuning_results(grid_search, model_name, config)
 
-    return grid_search.best_params_
+    return grid_search.best_params_, '_tuned'
 
 
 '''
@@ -207,7 +223,7 @@ def store_coefs_results(coefs, results, config, coef_dates, results_dates, df, i
     if not os.path.exists(coef_path):
         os.makedirs(coef_path)
     # Store Coefficients for each model
-    for k in config['models']:
+    for k in results.keys():
         k = list(k.keys())[0] if type(k) == dict else k
 
         coefs_df = pd.DataFrame(coefs[k], columns=cols)
@@ -227,7 +243,7 @@ def store_coefs_results(coefs, results, config, coef_dates, results_dates, df, i
     
     errors_combined = []
     errors_summaries_list = []
-    for k in config['models']:
+    for k in results.keys():
         k = list(k.keys())[0] if type(k) == dict else k
 
         res_df = pd.DataFrame(results[k], columns=['prediction'])

@@ -90,6 +90,13 @@ step: 24
 split_day: -1
 
 models:
+  - ENS_M1
+  - EXPERIMENT_ENS_M2:
+      name: ENS_M2
+      params: 
+        PARAM1: True
+        PARAM2: N
+      
 output_path: ./results/  # Directory to save the final trained model
 ```
 Data can also be given with a train ratio and only a train file:

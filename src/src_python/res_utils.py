@@ -307,6 +307,8 @@ def display_summary(summary_df, drop_columns=[], classifying='abs_error_mean', o
     summary_df.index = [convert_model_names(name) for name in summary_df.index]
     summary_df.columns = [convert_metric_names(name) for name in summary_df.columns]
     # Apply custom coloring if specified
+    
+    summary_df = summary_df[~(summary_df.index.duplicated(keep='last'))]
     styled_df = summary_df.style
     # print(summary_df.index)
     if custom_coloring:
@@ -332,6 +334,7 @@ def display_summary(summary_df, drop_columns=[], classifying='abs_error_mean', o
         .set_caption("Statistics of the Dataset")
         .set_table_styles([{"selector": "caption", "props": [("font-size", "16px")]}])
     )
+
     if outpath:
         f=open(outpath,"w") 
         f.write(styled_df.to_html())
@@ -374,34 +377,40 @@ def read_results(folder_path):
     nb_preds = 0
     
     for fn in os.listdir(folder_path):
-        print('File:', fn)
         if not fn.endswith('.csv'):
             continue
         fn_split = fn.split('.')[0].split('_')
         key = int(fn_split[0])
         model_name = '_'.join(fn_split[1:])
         print('-'*25, 'Model name:', model_name, '-'*25)
-
+        
+        print("Opening ", fn)
         try:
             df = pd.read_csv(os.path.join(folder_path,fn))
         except FileNotFoundError as e:
             print('File not found', fn)
             continue
-        print(df.head())
-        print('Shape:', df.shape)
-        
-        print("Opening ", fn)
+        # print(df.head())
+
         # curr_res = process_results(df, model_name)
-        df.date = pd.to_datetime(df.date)
-        print('Shape:', df.shape)
+        try:
+            # Process Julia Dates
+            df.date = pd.to_datetime(df.date, format='%Y-%m-%dT00:%H:%M.0')
+        except ValueError as e:
+            df.date = pd.to_datetime(df.date, format='%Y-%m-%d %H:%M:%S')
+        # print('Shape:', df.shape)
         df.set_index('date', inplace=True)
         df.rename(columns={'prediction': model_name}, inplace=True)
+        print('Shape:', df.shape)
+        print('First date:', df.index[0])
+        print('Last date:', df.index[-1])
 
         try:
             df.drop(labels="Unnamed: 0", axis=1, inplace=True)
             print('Dropped Unnamed')
         except KeyError as e:
-            print("No Unnamed: 0 col")
+            pass
+            # print("No Unnamed: 0 col")
         if nb_preds==0:
             nb_preds = df.shape[0]
         else:
@@ -409,14 +418,18 @@ def read_results(folder_path):
                 print('Number of predictions not consistent', nb_preds, df.shape[0])
                 continue
         results[key].append(df)
-    print('Results:', results)
     results_combined = []
     for k, v in results.items():
+        print('Key:', k)
         results[k] = pd.concat(v, axis=1)
-        results_combined.append(results[k])
+        print
 
+        results_combined.append(results[k])
+    # for i in range(len(results_combined)):
+    #     print('Results:', results_combined[i].head())
 
     results_combined = pd.concat(results_combined, axis=0)
+    # print('Results:', results_combined)
     # print('Results combined', results_combined.keys())
     return results_combined
 

@@ -160,12 +160,12 @@ function load_data_and_config(config_file::String, data_file::String="")
         train_ratio = config[:train_ratio]
         println("Using Test File: ", config[:data][:test_file])
     elseif haskey(config, :train_ratio)
-        println("Train ratio provided", config[:train_ratio])
+        # println("Train ratio provided", config[:train_ratio])
         df = extract_df_from_csv(train_file, drop_cols=Symbol.(drop_cols))
         train_ratio = config[:train_ratio]
     else
         df = extract_df_from_csv(train_file, drop_cols=Symbol.(drop_cols))
-        println("Train ratio not provided, using default 80%")
+        # println("Train ratio not provided, using default 80%")
         train_ratio = 0.8
     end
     

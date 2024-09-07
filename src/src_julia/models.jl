@@ -8,10 +8,10 @@ export inverse, glm, pseudo_inverse, cholesky_decomposition, qr_decomposition, m
 export predict, get_model
 
 const models = Dict(
-    :glm => (X, y; fit_intercept=true) -> glm(X, y; fit_intercept=fit_intercept),
-    :qr_decomposition =>  (X, y; fit_intercept=true) -> qr_decomposition(X, y; fit_intercept=fit_intercept),
-    :se_sum_positive =>  (X, y; fit_intercept=true) -> se_sum_positive(X, y; time_limit_sec=60.0, lambda=1.0),
-    :se_positive =>  (X, y; fit_intercept=true) -> se_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0),
+    "GLM with Gaussian Link" => (X, y; fit_intercept=true) -> glm(X, y; fit_intercept=fit_intercept),
+    "Minimum Norm Solution" =>  (X, y; fit_intercept=true) -> qr_decomposition(X, y; fit_intercept=fit_intercept),
+    "Constrained Min SE (=1, >0)" =>  (X, y; fit_intercept=true) -> se_sum_positive(X, y; time_limit_sec=60.0, lambda=1.0),
+    "Constrained Min SE (>0)" =>  (X, y; fit_intercept=true) -> se_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0),
 )
 
 function glm(X, y; fit_intercept=true, lambda=1.0)
@@ -107,7 +107,7 @@ end
 
 
 
-function get_model(name::Symbol)
+function get_model(name::String)
     return models[name]
 end
 

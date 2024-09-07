@@ -21,12 +21,12 @@ function get_model_attrbs(name, X, y, config)
     """
     if typeof(name) <: String
         run_name = Symbol(name)
-        model_name = Symbol(name)
+        model_name = name
         params = Dict()
     elseif typeof(name) <: Dict
         println("Getting hyperparameters")
         run_name = collect(keys(name))[1]
-        model_name = Symbol(name[run_name][:name])
+        model_name = name[run_name][:name]
         params = name[run_name][:params]
     else
         error("Model name must be a string or dict")

@@ -2,9 +2,9 @@ import pandas as pd
 import os
 # Durbins Watson Test from Statsmodels
 from statsmodels.stats.stattools import durbin_watson
-import matplotlib as plt
+import matplotlib.pyplot as plt
 
-def plot_coefs_vs_time(coef_dict, exp_name, start_idx=0, end_idx=-1, figsize=(25, 30), outpath=None):
+def plot_coefs_vs_time_combined(coef_dict, exp_name, start_idx=0, end_idx=-1, figsize=(25, 30), outpath=None):
 
 
     subplot_labels = [k for k in coef_dict.keys()]
@@ -29,7 +29,7 @@ def plot_coefs_vs_time(coef_dict, exp_name, start_idx=0, end_idx=-1, figsize=(25
 
 
     for i in range(len(subplot_labels)):
-        axes[i].set_ylim(-.5, 1.5) 
+        axes[i].set_ylim(-.25, 1.25) 
         axes[i].set_title(subplot_labels[i])  
         axes[i].grid(True)  
 
@@ -42,6 +42,8 @@ def plot_coefs_vs_time(coef_dict, exp_name, start_idx=0, end_idx=-1, figsize=(25
         while os.path.exists(f'{outpath}/coefs_{exp_name}_{idx}.png'): idx += 1
         plt.savefig(f'{outpath}/coefs_{exp_name}_{idx}.png')
     plt.show()
+
+    
 
 names_meta = {
     'invmse': 'Inverse MSE',
@@ -382,6 +384,9 @@ def summarize_metrics(df, base_models, ens_models, step=0, metrics = ['error', '
                             elif summary[col][improvement_col_name] == 0 and same == step:
                                 summary[col][f'Mean Underperformance MAE ({compared_to})'] = 0
                                 summary[col][f'Mean Overperformance MAE ({compared_to})'] = 0
+                            elif summary[col][improvement_col_name] == 1:
+                                summary[col][f'Mean Underperformance MAE ({compared_to})'] = 0
+                                summary[col][f'Mean Overperformance MAE ({compared_to})'] = tot_overperformance / step
                             else:
                                 summary[col][f'Mean Underperformance MAE ({compared_to})'] = tot_underperformance / (step*(1-summary[col][improvement_col_name]) - same)
                                 summary[col][f'Mean Overperformance MAE ({compared_to})'] = tot_overperformance / (step*summary[col][improvement_col_name])
@@ -397,6 +402,7 @@ def summarize_metrics(df, base_models, ens_models, step=0, metrics = ['error', '
 
         summary_df = pd.DataFrame.from_dict(summary, orient='index')
         summary_df = summary_df.reset_index().rename(columns={'index': 'Model'})
+        summary_df = summary_df.set_index('Model')
         combined_summary.append(summary_df)
 
     if len(combined_summary) == 1:
@@ -445,6 +451,7 @@ def display_summary(summary_df, drop_columns=['quantile'], classifying='abs_erro
     custom_coloring = [convert_metric_names(name) for name in custom_coloring]
     summary_df.index = [convert_model_names(name) for name in summary_df.index]
     summary_df.columns = [convert_metric_names(name) for name in summary_df.columns]
+    summary_df = summary_df[~(summary_df.index.duplicated(keep='last'))]
     # Apply custom coloring if specified
     styled_df = summary_df.style
     # print(summary_df.index)

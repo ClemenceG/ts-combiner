@@ -9,8 +9,8 @@ import matplotlib.pyplot as plt
 
 from sklearn.base import BaseEstimator
 
-### Simple Average ###
-class SimpleAverage():
+### Uniform Weights ###
+class UniformWeights():
     def __init__(self):
         self.coef_ = None
         pass
@@ -36,70 +36,145 @@ from sklearn.decomposition import PCA
 
 ### InverseMSE ###
 class InverseMSE(BaseEstimator):
-    def __init__(self):
+    def __init__(self, lambda_=1.0):
         self.coef_ = None
+        self.lambda_ = lambda_
         pass
 
     def fit(self, X, y):
         mse = np.sum((X.values.T - y.values)**2, axis=1)
-        inv_mse = 1 /mse
+        inv_mse = (1 /mse) ** self.lambda_
         self.coef_ = inv_mse / np.sum(inv_mse)
         return
     
     def predict(self, X):
         return X.values @ self.coef_
+    
 
-from sklearn.preprocessing import StandardScaler, RobustScaler
+
+### Bunn's Outperformance Method ###
+class Outperformance:
+    def __init__(self, prior_weight=None):
+        self.prior_weight = prior_weight
+        self.weights = None
+        self.outperformance_counts = None
+    
+    def fit(self, X, y):
+        n_models = X.shape[1]
+        if self.prior_weight is None:
+            self.prior_weight = np.ones(n_models)
+
+        self.outperformance_counts = np.zeros(n_models)
+        errors = np.abs(X.sub(y, axis = 0)).values
+         
+        for i in range(len(y)):
+            best_model = np.argmin(errors[i,:])
+            # best_model = np.argmin(errors)
+            self.outperformance_counts[best_model] += 1
+        
+        # Dirichlet posterior mean for weights
+        self.coef_ = (self.prior_weight + self.outperformance_counts) / (np.sum(self.prior_weight + self.outperformance_counts))
+
+
+    def predict(self, X):
+        return np.dot(X, self.coef_)
+
+
+### MVLUE ###
+
+class MVLUEAdaptive:
+    def __init__(self):
+        self.coef_ = None
+
+    def fit(self, X: np.ndarray, y: np.ndarray):
+        _, m  = X.shape
+
+        errors = X.sub(y, axis=0).values
+        covariance_matrix = np.cov(errors, rowvar=False)
+
+        E = np.ones(m)
+        S_inv = np.linalg.inv(covariance_matrix)
+
+        self.coef_ = np.dot(S_inv, E) / np.dot(np.dot(E.T, S_inv), E)
+
+    def predict(self, X: np.ndarray):
+        return np.dot(X, self.coef_)
+
+class MVLUENoCorrelation:
+    """
+    If no correlation is assumed, weight it inverse error variance, normalization
+    """
+    def __init__(self):
+        self.coef_ = None
+
+    def fit(self, X, y):
+        errors = X.sub(y, axis=0).values
+
+        S_diag = np.var(errors, axis=0, ddof=1)
+
+        inv_variances = 1 / S_diag
+        self.coef_ = inv_variances / np.sum(inv_variances)
+
+    def predict(self, X):
+        # if self.coef_ is None:
+        #     raise ValueError("The model is not fitted yet. Call 'fit' before 'predict'.")
+        return np.dot(X, self.coef_)
+
+
+##### REGRESSION METHODS #####<
+
+## Ridge Normal Equation ##
+from sklearn.preprocessing import RobustScaler
 
 class RidgeNormalEquation(BaseEstimator):
-  def __init__(self, lambda_=0.0, fit_intercept=True, scale=True):
-        self.coef_ = None
-        self.lambda_ = lambda_
-        self.fit_intercept = fit_intercept
-        if self.lambda_ == 0.0: self.scale = False
-        else: self.scale = scale
+    def __init__(self, lambda_=0.0, fit_intercept=True, scale=True):
+            self.coef_ = None
+            self.lambda_ = lambda_
+            self.fit_intercept = fit_intercept
+            if self.lambda_ == 0.0: self.scale = False
+            else: self.scale = scale
 
 
-  def fit(self, X, y):
-    _, M = X.shape
+    def fit(self, X, y):
+        _, M = X.shape
 
-    # if self.lambda_ != 0.0:
-    if self.scale == True:
-        self.scaler = RobustScaler().fit(X)
-        X = self.scaler.transform(X)
+        # if self.lambda_ != 0.0:
+        if self.scale == True:
+            self.scaler = RobustScaler().fit(X)
+            X = self.scaler.transform(X)
 
-    reg= np.identity(M)
-    if not(self.fit_intercept): 
-        X = np.column_stack((X, np.ones(X.shape[0])))
-        reg= np.identity(M+1)
-        reg[-1,-1] = 0
-    else:
         reg= np.identity(M)
-
-    
-    cov = np.dot(X.T, X) + self.lambda_*reg
-    try:    
-        cov_inv = np.linalg.inv(cov)
-    except:
-        print('Singular matrix')
-        cov_inv = np.linalg.pinv(cov)
-    # cov_inv = np.linalg.pinv(cov)
-    self.coef_ = np.dot(cov_inv, np.dot(X.T, y))
-
-    return self.coef_
-
-  def predict(self, X):
-        # if self.lambda_ != 0.0: 
-            # scale = np.sqrt(np.power((X - self.mean_), 2) / X.shape[0])
-            # X = X / scale
-        # X = (X - self.mean_) / self.std_
-        if self.scale == True: X = self.scaler.transform(X)
-        if not(self.fit_intercept):
+        if not(self.fit_intercept): 
             X = np.column_stack((X, np.ones(X.shape[0])))
-        return np.dot(np.array(X),self.coef_)
+            reg= np.identity(M+1)
+            reg[-1,-1] = 0
+        else:
+            reg= np.identity(M)
+
+        
+        cov = np.dot(X.T, X) + self.lambda_*reg
+        try:    
+            cov_inv = np.linalg.inv(cov)
+        except:
+            print('Singular matrix')
+            cov_inv = np.linalg.pinv(cov)
+        # cov_inv = np.linalg.pinv(cov)
+        self.coef_ = np.dot(cov_inv, np.dot(X.T, y))
+
+        return self.coef_
+
+    def predict(self, X):
+            # if self.lambda_ != 0.0: 
+                # scale = np.sqrt(np.power((X - self.mean_), 2) / X.shape[0])
+                # X = X / scale
+            # X = (X - self.mean_) / self.std_
+            if self.scale == True: X = self.scaler.transform(X)
+            if not(self.fit_intercept):
+                X = np.column_stack((X, np.ones(X.shape[0])))
+            return np.dot(np.array(X),self.coef_)
   
 
-
+## OLS Normal Equation ##
 class LinearNormalEquation(BaseEstimator):
     def __init__(self, fit_intercept=True):
         self.fit_intercept = fit_intercept
@@ -118,6 +193,8 @@ class LinearNormalEquation(BaseEstimator):
             X = np.column_stack((X, np.ones(X.shape[0])))
         return np.dot(np.array(X),self.coef_)
 
+
+## PCA + Regression ##   
 class PCR(BaseEstimator):
     def __init__(self, n_components = 4, fit_intercept=True, lambda_=1.0, lasso=False, ridge=False):
         self.n_components = n_components
