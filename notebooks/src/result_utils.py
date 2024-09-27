@@ -2,20 +2,23 @@ import pandas as pd
 import os
 
 def get_nb_splits(folder_name):
-    try:
-        if type(folder_name.split('_')[-1]) != int:
-            nb_splits = 1
-        elif int(folder_name.split('_')[-1]) <= 0:
-            nb_splits = 1
-            
-        elif  int(folder_name.split('_')[-1]) == 24: nb_splits = 1
-        else: nb_splits = 24 // int(folder_name.split('_')[-1])
+    last = folder_name.split('_')[-1]
+    if last == 'peak':
+        return 4
+    try: 
+        last = int(last)
     except ValueError as e:
-        if int(folder_name.split('_')[-2]) == 0:
-            nb_splits = 1
-        elif  int(folder_name.split('_')[-2]) == 24: nb_splits = 1
-        else: nb_splits = 24 // int(folder_name.split('_')[-2])
-    return nb_splits
+        prev = last.split('\\')[0]
+        try:
+            if prev == 'peak':
+                return 4
+            last = int(prev)
+        except ValueError as e:
+            return 1
+    # print('Last:', last)
+    if last <= 0: return 1
+    if last == 24: return 1
+    return 24 // last
 
 def read_results(folder_names, RES_DIR):
     # Load all results in Folder 
@@ -28,35 +31,36 @@ def read_results(folder_names, RES_DIR):
 
         folder_path = os.path.join(RES_DIR, folder_names[folder_idx])
         folder_path = os.path.join(folder_path, 'results')
-        try:
-            files = os.listdir(folder_path)
-        except FileNotFoundError as e:
-            print('Folder not found:', folder_path)
+        if not os.path.exists(folder_path):
+            print('Folder does not exist', folder_path)
             continue
-        # res_files =  ['python_results.csv', 'julia_results.csv']
-
         nb_splits = get_nb_splits(folder_path)
-        
         print('-' * 50)
         print('Obtaining results from', folder_path, 'with nb of hours in a split:', nb_splits)
         results[folder_names[folder_idx]] = {}
-        for n in range(nb_splits): results[folder_names[folder_idx]][n] = []
-        nb_preds = 0
+        nb_preds = {}
+        for n in range(nb_splits): 
+            results[folder_names[folder_idx]][n] = []
+            nb_preds[n] = 0
+
+        base_beg, base_end = None, None
+        base_times = None
+        base_model = None
+        print('nb preds', nb_preds)
         
-        for fn in files:
+        for fn in os.listdir(folder_path):
             if not fn.endswith('.csv'):
                 continue
             fn_split = fn.split('.')[0].split('_')
             key = int(fn_split[0])
             model_name = '_'.join(fn_split[1:])
             print('-'*25, 'Model name:', model_name, '-'*25)
-
+            print('Key:', key)
             try:
                 df = pd.read_csv(os.path.join(folder_path,fn))
             except FileNotFoundError as e:
                 print('File not found', fn)
                 continue
-            print(df.head())
             print('Shape:', df.shape)
             
             print("Opening ", fn)
@@ -71,20 +75,49 @@ def read_results(folder_names, RES_DIR):
                 print('Dropped Unnamed')
             except KeyError as e:
                 print("No Unnamed: 0 col")
-            if nb_preds==0:
-                nb_preds = df.shape[0]
+            
+            if nb_preds[key] == 0:
+                nb_preds[key] = df.shape[0]
+                base_times = df.index
+                base_beg = df.index[0]
+                base_end = df.index[-1]
+                base_model = df
             else:
-                if nb_preds!=df.shape[0]:
-                    print('Number of predictions not consistent', nb_preds, df.shape[0])
+                if nb_preds[key]>df.shape[0]:
+                    # continue
+                    print('Number of predictions not consistent', nb_preds[key], df.shape[0])
+                    day_fst = df.index[0]
+                    day_lst = df.index[-1]
+
+                    missing_beg = base_model[:day_fst].shape[0]-1
+                    missing_end = base_model[day_lst:].shape[0]-1
+                    print('Missing beg:', missing_beg)
+                    print(base_times[missing_end:].shape)
+                    beg_df = pd.DataFrame({model_name: [None]*missing_beg,'date': base_times[:missing_beg]}).set_index('date')
+                    end_df = pd.DataFrame({model_name: [None]*missing_end,'date': base_times[-missing_end:]}).set_index('date')
+
+                    df = pd.concat([beg_df, df, end_df], axis=0)
+
+                elif nb_preds[key]<df.shape[0]:
+                    print('Number of predictions not consistent', nb_preds[key], df.shape[0])
                     continue
+            
+            print(df.head())
+            print(folder_names[folder_idx])
+            print(key)
             results[folder_names[folder_idx]][key].append(df)
+        # print('qr vs simple avg', results_combined['qlearning'].index == results_combined['simple_avg'].index)
         results_combined[folder_names[folder_idx]] = []
         for k, v in results[folder_names[folder_idx]].items():
+            print('Key:', k)
+            print('v', v)
             results[k] = pd.concat(v, axis=1)
             results_combined[folder_names[folder_idx]].append(results[k])
 
 
         results_combined[folder_names[folder_idx]] = pd.concat(results_combined[folder_names[folder_idx]], axis=0)
+
+        
     print('Results combined', results_combined.keys())
     return results_combined
 

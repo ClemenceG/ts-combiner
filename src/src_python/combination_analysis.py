@@ -20,7 +20,7 @@ def get_base_models(fn):
         exit("No base models for this dataset")
     
 def err_per_step(df, models, step, out_dir):
-    errors_summary_24 = summarize_metrics(errors, models, step = step)
+    errors_summary_24 = summarize_metrics(df, models, step = step)
     mse_list = [summary['abs_error_mean'] for summary in errors_summary_24]
     mse_list = pd.concat(mse_list, axis=1)
     mse_all = mse_list.mean(axis=1).sort_values()   
@@ -61,8 +61,6 @@ if __name__  == "__main__":
     # print('ssdsa')
     # errors_summary_24, mse_list = err_per_step(errors, base_models + ens_models, 24, res_path)
     # print(mse_list.shape, mse_list.dropna().shape)
-
-
 
 
 

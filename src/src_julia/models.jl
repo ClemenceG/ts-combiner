@@ -10,8 +10,8 @@ export predict, get_model
 const models = Dict(
     "GLM with Gaussian Link" => (X, y; fit_intercept=true) -> glm(X, y; fit_intercept=fit_intercept),
     "Minimum Norm Solution" =>  (X, y; fit_intercept=true) -> qr_decomposition(X, y; fit_intercept=fit_intercept),
-    "Constrained Min SE (=1, >0)" =>  (X, y; fit_intercept=true) -> se_sum_positive(X, y; time_limit_sec=60.0, lambda=1.0),
-    "Constrained Min SE (>0)" =>  (X, y; fit_intercept=true) -> se_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0),
+    "Constrained Min SE (pos, equal)" =>  (X, y; fit_intercept=true) -> se_sum_positive(X, y; time_limit_sec=60.0, lambda=1.0),
+    "Constrained Min SE (pos)" =>  (X, y; fit_intercept=true) -> se_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0),
 )
 
 function glm(X, y; fit_intercept=true, lambda=1.0)

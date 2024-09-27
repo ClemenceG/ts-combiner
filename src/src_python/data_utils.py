@@ -4,6 +4,7 @@ from typing import List
 from datetime import datetime
 from sklearn.model_selection import TimeSeriesSplit
 import math
+import sys
 
 def get_data_splits(df, config):
     if 'split_day' in config.keys():
@@ -19,7 +20,7 @@ def get_data_splits(df, config):
             dfs = [df[hour_idx.isin(peak)] for peak in peaks]
 
         else: 
-            print('Invalid split_day value. Splitting data into one group')
+            print('Splitting data into one group', config['split_day'])
             dfs = [df]
 
         # print('Unique hours in each group', df.index.hour.value_counts())
@@ -29,40 +30,26 @@ def get_data_splits(df, config):
         
     return dfs
 
-def load_data_and_config(config_file, data_file=''):
-    out_fp = ''
-    if not(data_file == ''):
-        print(f'Data file provided: {data_file}')   
-        print(f'Config file provided: {config_file}')    
-        config = read_config(config_file)
-        config['data']['train_file'] = data_file
-    elif config_file == '':
-        print("Specify accessible data file")
-        print(f'{sys.argv[1]} not found')
-        sys.exit(1)
-    else:
-        print(f'Config file provided: {config_file}')    
-        config = read_config(config_file)
-    
-    # if out_fp != '': config['output_path'] = out_fp
-
+def load_data(config, data_file=''):
     
     drop_cols = config['drop_columns'].append('Unnamed: 6') if 'drop_columns' in config.keys() else ['Unnamed: 6']
-    # print(drop_cols)
 
-    train_file = config['data']['train_file']
+    train_file = config['data']['train_file'] 
 
     if 'test_file' in config['data'].keys() and data_file == '':
-        train_df = read_raw_data_csv(train_file, drop_cols=drop_cols) 
-        test_df = read_raw_data_csv(config['data']['test_file'], drop_cols=drop_cols)
+        train_df = read_raw_data_csv(train_file, drop_cols=drop_cols, target=config['target']) 
+        test_df = read_raw_data_csv(config['data']['test_file'], drop_cols=drop_cols, target=config['target'])
         # print(f'Concatenating {train_df.head()} and {test_df.head()}')
         df = pd.concat([train_df, test_df], axis=0)
-        train_ratio = train_df.shape[0] / df.shape[0]
-        config['train_ratio'] = math.floor(train_ratio *10000)/10000
-        train_ratio = float(config['train_ratio'])
+        config['end_train_date'] = train_df.index[-1]
+        config['train_ratio'] = config['end_train_date']
+
+        # config['start_valid'] = test_df.index[0]
+        # train_ratio = train_df.shape[0] / df.shape[0]
+        # config['train_ratio'] = math.floor(train_ratio *10000)/10000
         print(f'Using test file', config['data']['test_file'])
     elif 'train_ratio' in config.keys():
-        df = read_raw_data_csv(train_file, drop_cols=drop_cols)
+        df = read_raw_data_csv(train_file, drop_cols=drop_cols, target=config['target'])
 
         train_ratio =  float(config['train_ratio']) if 'train_ratio' in config.keys() else 0.8
         assert train_ratio <= 1 and train_ratio >= 0, "Train Ratio must be between 0,1"
@@ -71,41 +58,64 @@ def load_data_and_config(config_file, data_file=''):
         config['train_ratio'] = train_ratio
     else:
         print('No train_ratio specified in config file. Defaulting to 0.8')
-        df = read_raw_data_csv(train_file, drop_cols=drop_cols)
-        train_ratio = 0.8
-        config['train_ratio'] = train_ratio
+        df = read_raw_data_csv(train_file, drop_cols=drop_cols, target=config['target'])
+        config['train_ratio'] = 0.8
 
-        
     config['split_str'] = config['data']['test_file'] if 'test_file' in config['data'].keys() else str(config['train_ratio'])
 
     print(df.head())
     print(f'Train Ratio: {train_ratio}')
-    print(f'Last train date:', df.index[int(train_ratio * df.shape[0])])
+    # print(f'Last train date:', df.index[int(train_ratio * df.shape[0])])
 
-    return df, config, train_ratio
+    return df
 
-def load_and_update_config_data(config_file, data_file, out_dir, name, train_ratio, train_window, adap_update):
-    df, config, train_ratio_config = load_data_and_config(config_file, data_file)
-    train_ratio = float(train_ratio) if train_ratio != '' else train_ratio_config
-    out_dir = out_dir if out_dir != '' else config['output_path']
+def load_and_update_config_data(config_file, train_file, out_dir, name, train_ratio, train_window, adap_update, split_day, step):
+    ## Read Config file
+    out_fp = ''
+    if not(train_file == ''):
+        print(f'Data file provided: {train_file}')   
+        print(f'Config file provided: {config_file}')    
+        config = read_config(config_file)
+        config['data']['train_file'] = train_file
+    elif config_file == '':
+        print("Specify accessible data file")
+        print(f'{sys.argv[1]} not found')
+        sys.exit(1)
+    else:
+        print(f'Config file provided: {config_file}')    
+        config = read_config(config_file)
+
+    ## Update Config file with Command Line Arguments
+    config['train_ratio'] = float(train_ratio) if train_ratio != '' else config['train_ratio']
+    config['output_path'] = out_dir if out_dir != '' else config['output_path']
     name = name[:-4] if name != '' and name[-4:] == '.csv' else name
-    name = name if name != '' else config['name']
-    train_window = int(train_window) if train_window != '' else config['train_window']
-    config['output_path'] = out_dir
-    config['name'] = name
-    print(f'-----------------------------------Output Directory: {name}------------------------------')
-    config['train_ratio'] = train_ratio
-    config['split_str'] = str(train_ratio)
-    config['train_window'] = train_window
-    if adap_update != '':
-        config['adap_update'] = float(adap_update)
+    config['name'] = name if name != '' else config['name']
+    config['train_window'] = int(train_window) if train_window != '' else config['train_window']
+    config['step'] = int(step) if step != '' else config['step']
+    config['adap_update']  = float(adap_update) if adap_update != '' else config['adap_update']
+    split_day  = split_day if split_day != '' else config['split_day']
+    if split_day != 'peak': 
+        try: 
+            split_day = int(split_day)
+        except: 
+            print('Invalid split_day value. Defaulting to 1')
+            split_day = -1
+    config['split_day'] = split_day
+
+    config['split_str'] = str(float(train_ratio))
     new_folder = config['name']+"_"+config['split_str']+"_"+str(config['train_window'])+"_"+str(config['step'])+"_"+str(config['split_day'])+"/"
     config['final_output'] = os.path.join(config['output_path'], new_folder)
     config['target'] = config['target'] if 'target' in config.keys() else 'BQ'
+    if config['python_models'] == None or len(config['python_models']) == 0:
+        raise Exception('No model specified in config file')
+    
 
-    return df, config, train_ratio
+    ## Load Data
+    df = load_data(config, train_file)  # Load data and update config file
 
-def read_raw_data_csv(fn, drop_cols:List[str]=[], verbose=True) -> pd.DataFrame:
+    return df, config
+
+def read_raw_data_csv(fn, drop_cols:List[str]=[], target = 'BQ', verbose=True) -> pd.DataFrame:
     """
     Returns: one dataframe target and input columns
     """
@@ -137,12 +147,14 @@ def read_raw_data_csv(fn, drop_cols:List[str]=[], verbose=True) -> pd.DataFrame:
     print(df.head())
     start = df.iloc[0]['date']
     end = df['date'].iloc[-1]
+
     log_messages += f'Start date: \t{start}\n'
     log_messages += f'End date: \t{end}\n'
     log_messages += f'Day Count: \t{end - start}\n'
-
-    df.dropna(inplace=True)
-
+    # Drop NA not in target
+    models = [col for col in df.columns if target != col]
+    df.dropna(subset=models, inplace=True)
+    # df.dropna(subset=[], inplace=True)
     log_messages += '-------------------------\n'
     start = df['date'].iloc[0]
     end = df['date'].iloc[-1]
@@ -152,6 +164,7 @@ def read_raw_data_csv(fn, drop_cols:List[str]=[], verbose=True) -> pd.DataFrame:
     df.set_index('date', inplace=True)
     log_messages += 'Final Header:\n'
     log_messages += f'{df.head()}\n'
+    
 
     
 

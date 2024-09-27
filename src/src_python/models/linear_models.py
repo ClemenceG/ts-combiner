@@ -81,8 +81,7 @@ class Outperformance:
 
 
 ### MVLUE ###
-
-class MVLUEAdaptive:
+class MVLUE:
     def __init__(self):
         self.coef_ = None
 

@@ -86,8 +86,13 @@ metric_names = {
     'ap_error_std': 'Abs. Perc. Error Std. Dev.',
     'abs_error': 'Abs. Error',
     'sqr_error': 'Square Error',
-    'ap_error': 'Abs. Percentage Error'
+    'ap_error': 'Abs. Percentage Error',
+    'abs_error_max': 'Max Abs. Error',
+    'sqr_error_max': 'Max Square Error',
+    'ap_error_max': 'Max Abs. Percentage Error',
 }
+
+
 def convert_metric_names(name):
     if name in metric_names:
         return metric_names[name]
@@ -152,7 +157,7 @@ def calculate_above_threshold(actual, predicted, threshold):
     return calculate_abs_error(actual, predicted) > threshold
 
 def calculate_abs_percent_error(actual, predicted):
-    return calculate_abs_error(actual, predicted)/actual  
+    return calculate_abs_error(actual, predicted)/actual*100  
 
      
     
@@ -163,6 +168,8 @@ metrics = {
     'ap_error': calculate_abs_percent_error,
     'above_700': [700, calculate_above_threshold],
     'above_900': [900, calculate_above_threshold],
+    'Max Prediction': max,
+    'Min Prediction': min,
     # 'median_absolute_error': median_absolute_error,
 }
 
@@ -186,7 +193,7 @@ def apply_metrics_to_df(df, target:pd.DataFrame, model_columns, metrics=metrics)
                 else:
                     curr[f'{col}_{metric_name}'] = metric_func(target, results[col])
         except:
-            print(f'Error calculating metrics for {col}')
+            # print(f'Error calculating metrics for {col}')
             continue
     curr = pd.DataFrame(curr)
     results = pd.concat([results, curr], axis=1)
@@ -194,7 +201,7 @@ def apply_metrics_to_df(df, target:pd.DataFrame, model_columns, metrics=metrics)
 
 
 
-def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error', 'sqr_error','ap_error','above_700', 'above_900'], 
+def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error', 'sqr_error','ap_error','above_700', 'above_900', 'Max Prediction', 'Min Prediction'], 
                       threshold_suffixes=['above_'], error_suffix='error'):
     N = df.shape[0]
     if step <= 0: step = N
@@ -207,10 +214,14 @@ def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error'
         
         for col in model_columns:
             summary[col] = {}
+
+            summary[col]['Max Prediction'] = max(curr_df[col])
+            summary[col]['Min Prediction'] = min(curr_df[col])
             
             for metric_col in df.columns:
                 if metric_col == col or 'date' in metric_col:
                     continue
+                    
                 if metric_col.startswith(col):
                     if metric_col[len(col) + 1:] in metrics:
                         metric_name = metric_col[len(col) + 1:]
@@ -226,7 +237,7 @@ def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error'
                     # Threshold Metrics
                     if any(metric_name.startswith(suffix) for suffix in threshold_suffixes):
                         frequency = curr_df[metric_col].sum()
-                        summary[col][metric_name + '_frequency'] = frequency/N
+                        summary[col][metric_name + '_frequency'] = round(frequency/N * 100, 2)
 
                     # Error Metrics
                     elif metric_name.endswith(error_suffix):
@@ -235,20 +246,26 @@ def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error'
                         
                         mean = curr_df[metric_col].mean()
                         std = curr_df[metric_col].std()
-                        summary[col][metric_name + '_mean'] = mean
-                        summary[col][metric_name + '_std'] = std
-                        # Calculate Median
-                        median = curr_df[metric_col].median()
-                        summary[col][metric_name + '_median'] = median
 
+
+                        summary[col][metric_name + '_mean'] = round(mean, 2)
+                        summary[col][metric_name + '_std'] = round(std, 2)
                         
+
                         if metric_name == 'error':
                             # Calculate Skewness
                             skewness = curr_df[metric_col].skew()
-                            summary[col][metric_name + '_skewness'] = skewness                    
+                            summary[col][metric_name + '_skewness'] = round(skewness, 3)                  
                             # Durbin-Watson Test
                             durbin_watson_metric = durbin_watson(curr_df[metric_col])
-                            summary[col][metric_name + '_durbin_watson'] = durbin_watson_metric
+                            summary[col][metric_name + '_durbin_watson'] = round(durbin_watson_metric, 3)
+
+                            # Calculate Median
+                            median = curr_df[metric_col].median()
+                            summary[col][metric_name + '_median'] = round(median, 2)
+                        if metric_name == 'abs_error':
+                            summary[col][metric_name + '_max'] = curr_df[metric_col].max()
+
 
 
 
@@ -284,7 +301,7 @@ def custom_coloring_func(series, col, min_val, max_val):
     ]
     return colors
 
-def display_summary(summary_df, drop_columns=[], classifying='abs_error_mean', outpath=None, custom_coloring=['Error Durbin-Watson', 'Error Skewness']) -> None:
+def display_summary(summary_df, drop_columns=[], classifying='abs_error_mean', outpath=None) -> None:
     if 'Model' in summary_df.columns:
         summary_df = summary_df.set_index('Model')
     idx = summary_df.index
@@ -303,24 +320,32 @@ def display_summary(summary_df, drop_columns=[], classifying='abs_error_mean', o
     summary_df.dropna(axis=1, how='any', inplace=True)
     summary_df.dropna(axis=0, how='any', inplace=True)
     
-    custom_coloring = [convert_metric_names(name) for name in custom_coloring]
     summary_df.index = [convert_model_names(name) for name in summary_df.index]
     summary_df.columns = [convert_metric_names(name) for name in summary_df.columns]
-    # Apply custom coloring if specified
-    
+
+
     summary_df = summary_df[~(summary_df.index.duplicated(keep='last'))]
     styled_df = summary_df.style
+
     # print(summary_df.index)
-    if custom_coloring:
-        for col in custom_coloring:
-            if col in summary_df.columns:
-                if col == 'Error Durbin-Watson':
-                    sub_2 = np.abs(2-summary_df[col])
-                if col == 'Error Skewness':
-                    sub_2 = np.abs(summary_df[col])
-                min_val = sub_2.min()
-                max_val = sub_2.max()
-                styled_df.apply(custom_coloring_func, subset=[col], axis=1, col=col, min_val=min_val, max_val=max_val)
+
+    # Apply custom coloring if specified
+    custom_coloring = ['Error Durbin-Watson', 'Error Skewness', 'Max Prediction', 'Min Prediction']
+    for col in custom_coloring: 
+        if col in summary_df.columns:
+            if col in ['Max Prediction', 'Min Prediction']:
+                styled_df.set_properties(**{'background-color': 'whitesmoke'}, subset=[col])
+                continue
+            if col == 'Error Durbin-Watson':
+                sub_2 = np.abs(2-summary_df[col])
+                
+            if col == 'Error Skewness':
+                sub_2 = np.abs(summary_df[col])
+            min_val = sub_2.min()
+            max_val = sub_2.max()
+            styled_df.apply(custom_coloring_func, subset=[col], axis=1, col=col, min_val=min_val, max_val=max_val)
+
+
 
     # Apply gradient coloring for all other columns^
     for col in summary_df.columns:
@@ -333,11 +358,14 @@ def display_summary(summary_df, drop_columns=[], classifying='abs_error_mean', o
         styled_df.set_table_attributes("style = 'display: inline'")
         .set_caption("Statistics of the Dataset")
         .set_table_styles([{"selector": "caption", "props": [("font-size", "16px")]}])
+        .format(precision=2)
+        # .set_properties(**{'background-color': 'default'}, subset=['Max Prediction', 'Min Prediction'])
     )
 
     if outpath:
-        f=open(outpath,"w") 
+        f=open(os.path.join(outpath,'errors_sum.html'),"w") 
         f.write(styled_df.to_html())
+        summary_df.to_csv(os.path.join(outpath, 'errors_sum.csv'))
         f.close()
     else:
         # f=open(os.join(outpath, 'summary.html'),"w")

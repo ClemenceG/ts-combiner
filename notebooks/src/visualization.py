@@ -187,7 +187,7 @@ color_list = [
 
 
 def summarize_df(df):
-    summary = pd.DataFrame(df.describe())
+    summary = pd.DataFrame(df.describe()).drop("count", axis=0).T
     pres_summary = (
         summary.style.background_gradient()
         .set_table_attributes("style = 'display: inline'")
@@ -195,7 +195,7 @@ def summarize_df(df):
         .set_table_styles([{"selector": "caption", "props": [("font-size", "16px")]}])
     )
     display(pres_summary)
-    return summary.drop("count", axis=0)
+    return summary
 
 
 import numpy as np
@@ -429,7 +429,7 @@ def custom_coloring_func(series, col, min_val, max_val):
     ]
     return colors
 
-def display_summary(summary_df, drop_columns=['quantile'], classifying='abs_error_mean', outpath=None, custom_coloring=['Error Durbin-Watson', 'Error Skewness', 'Improvement Ratio', 'Mean Overperformance']) -> None:
+def display_summary(summary_df, drop_columns=['quantile'], classifying='abs_error_mean', outpath=None, custom_coloring=['Error Durbin-Watson', 'Error Skewness', 'Improvement Ratio', 'Mean Overperformance MAE (Lowest MSE Base Model)', 'Mean Overperformance MAE (Dynamic Best Base Model)']) -> None:
     if 'Model' in summary_df.columns:
         summary_df = summary_df.set_index('Model')
     idx = summary_df.index
@@ -457,7 +457,7 @@ def display_summary(summary_df, drop_columns=['quantile'], classifying='abs_erro
     # print(summary_df.index)
     if custom_coloring:
         for col in custom_coloring:
-            if col in ['Improvement Ratio', 'Mean Overperformance']:
+            if col in ['Improvement Ratio', 'Mean Overperformance MAE (Lowest MSE Base Model)', 'Mean Overperformance MAE (Dynamic Best Base Model)']:
                 for sum_col in summary_df.columns:
                     if col in sum_col:
                         sub_2 = summary_df[sum_col]

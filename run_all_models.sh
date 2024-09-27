@@ -7,17 +7,19 @@ if [ $# -eq 0 ]; then
 fi
 
 # The first command-line argument is the path to the YAML configuration file
-JULIA_CONFIG_FILE="$1"
-PYTHON_CONFIG_FILE="$2"
-DATA_FILE="$3"
-TRAIN_RATIO="$4"
-OUTPUT_DIR="$5"
-NAME="$6"
-TRAIN_WINDOW="$7"
-ADAP_UPDATE="$8"
+CONFIG_FILE="$1"
+DATA_FILE="$2"
+TRAIN_RATIO="$3"
+OUTPUT_DIR="$4"
+NAME="$5"
+TRAIN_WINDOW="$6"
+ADAP_UPDATE="$7"
+SPLIT_DAYS="$8"
+STEP="$9"
 
 echo "Running training for $DATA_FILE with train ratio $TRAIN_RATIO and output directory $OUTPUT_DIR"
 echo "If Specified: Using $TRAIN_RATIO train ratio, $OUTPUT_DIR output directory, $TRAIN_WINDOW train window, $ADAP_UPDATE adaptive update"
+echo "If Specified: Using $SPLIT_DAYS split days, $STEP step"
 
 JULIA_TRAINING_SCRIPT="src/src_julia/run_models.jl"
 # Check if the training.py script exists
@@ -27,13 +29,13 @@ else
     echo "Tuning script not found at: $JULIA_TRAINING_SCRIPT"
     exit 1
 fi
-if [ -f "$JULIA_CONFIG_FILE" ]; then
-    echo "Found configuration file: $JULIA_CONFIG_FILE"
+if [ -f "$CONFIG_FILE" ]; then
+    echo "Found configuration file: $CONFIG_FILE"
 else
-    echo "Configuration file not found at: $JULIA_CONFIG_FILE"
+    echo "Configuration file not found at: $CONFIG_FILE"
     exit 1
 fi
-julia "$JULIA_TRAINING_SCRIPT" "$JULIA_CONFIG_FILE" "$DATA_FILE" "$TRAIN_RATIO" "$OUTPUT_DIR" "$NAME" "$TRAIN_WINDOW" "$ADAP_UPDATE"
+julia "$JULIA_TRAINING_SCRIPT" "$CONFIG_FILE" "$DATA_FILE" "$TRAIN_RATIO" "$OUTPUT_DIR" "$NAME" "$TRAIN_WINDOW" "$ADAP_UPDATE" "$SPLIT_DAYS" "$STEP"
 # 
 
 # Path to training.py script
@@ -44,13 +46,13 @@ else
     echo "Tuning script not found at: $PYTHON_TRAINING_SCRIPT"
     exit 1
 fi
-if [ -f "$PYTHON_CONFIG_FILE" ]; then
-    echo "Found configuration file: $PYTHON_CONFIG_FILE"
+if [ -f "$CONFIG_FILE" ]; then
+    echo "Found configuration file: $CONFIG_FILE"
 else
-    echo "Configuration file not found at: $PYTHON_CONFIG_FILE"
+    echo "Configuration file not found at: $CONFIG_FILE"
     exit 1
 fi
-python "$PYTHON_TRAINING_SCRIPT" "$PYTHON_CONFIG_FILE" "$DATA_FILE" "$TRAIN_RATIO" "$OUTPUT_DIR" "$NAME" "$TRAIN_WINDOW" "$ADAP_UPDATE"
+python "$PYTHON_TRAINING_SCRIPT" "$CONFIG_FILE" "$DATA_FILE" "$TRAIN_RATIO" "$OUTPUT_DIR" "$NAME" "$TRAIN_WINDOW" "$ADAP_UPDATE" "$SPLIT_DAYS" "$STEP"
 
 if [ $? -eq 0 ]; then
     echo "Training completed successfully."

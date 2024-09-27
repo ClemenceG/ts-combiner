@@ -73,8 +73,16 @@ function summarize_metrics(df::DataFrame, model_columns::Vector; metrics::Vector
         println("Calculating Metrics for $col")
         df_cols = names(df)
 
+        if idx == 1
+            col_summary[Symbol("Max Prediction")] = Vector{Float64}(undef, nb_models)
+            col_summary[Symbol("Min Prediction")] = Vector{Float64}(undef, nb_models)
+        end
+        col_summary[Symbol("Max Prediction")][idx] = maximum(df[!, col])
+        col_summary[Symbol("Min Prediction")][idx] = minimum(df[!, col])
+
         for metric in metrics
             metric_col_name = "$(col)_$(metric)"
+
             if metric_col_name in df_cols
                 if startswith(String(metric), "above")
                     if idx == 1
@@ -85,29 +93,35 @@ function summarize_metrics(df::DataFrame, model_columns::Vector; metrics::Vector
                     col_summary[Symbol("$(metric)_frequency")][idx] = frequency / N
 
                 elseif endswith(String(metric), "error")
-                    quantiles = quantile(df[!, metric_col_name], [0.25, 0.5, 0.75])
+                    # quantiles = quantile(df[!, metric_col_name], [0.25, 0.5, 0.75])
                     if idx == 1
-                        col_summary[Symbol("$(metric)_quantile_0.25")] = Vector{Float64}(undef, nb_models)
-                        col_summary[Symbol("$(metric)_quantile_0.5")] = Vector{Float64}(undef, nb_models)
-                        col_summary[Symbol("$(metric)_quantile_0.75")] = Vector{Float64}(undef, nb_models)
+                        # col_summary[Symbol("$(metric)_quantile_0.25")] = Vector{Float64}(undef, nb_models)
+                        # col_summary[Symbol("$(metric)_quantile_0.5")] = Vector{Float64}(undef, nb_models)
+                        # col_summary[Symbol("$(metric)_quantile_0.75")] = Vector{Float64}(undef, nb_models)
                         col_summary[Symbol("$(metric)_mean")] = Vector{Float64}(undef, nb_models)
                         col_summary[Symbol("$(metric)_std")] = Vector{Float64}(undef, nb_models)
-                        col_summary[Symbol("$(metric)_median")] = Vector{Float64}(undef, nb_models)
                         
                         if metric == :error
+                            col_summary[Symbol("$(metric)_median")] = Vector{Float64}(undef, nb_models)
                             col_summary[Symbol("$(metric)_skewness")] = Vector{Float64}(undef, nb_models)
                             col_summary[Symbol("$(metric)_durbin_watson")] = Vector{Float64}(undef, nb_models)
                         end
+                        if metric == :abs_error
+                            col_summary[Symbol("$(metric)_max")] = Vector{Float64}(undef, nb_models)
+                        end
                     end
-                    col_summary[Symbol("$(metric)_quantile_0.25")][idx] = quantiles[1]
-                    col_summary[Symbol("$(metric)_quantile_0.5")][idx] = quantiles[2]
-                    col_summary[Symbol("$(metric)_quantile_0.75")][idx] = quantiles[3]
+                    # col_summary[Symbol("$(metric)_quantile_0.25")][idx] = quantiles[1]
+                    # col_summary[Symbol("$(metric)_quantile_0.5")][idx] = quantiles[2]
+                    # col_summary[Symbol("$(metric)_quantile_0.75")][idx] = quantiles[3]
                     col_summary[Symbol("$(metric)_mean")][idx] = mean(df[!, metric_col_name])
                     col_summary[Symbol("$(metric)_std")][idx] = std(df[!, metric_col_name])
-                    col_summary[Symbol("$(metric)_median")][idx] = median(df[!, metric_col_name])
                     if metric == :error
+                        col_summary[Symbol("$(metric)_median")][idx] = median(df[!, metric_col_name])
                         col_summary[Symbol("$(metric)_skewness")][idx] = skewness(df[!, metric_col_name])
                         col_summary[Symbol("$(metric)_durbin_watson")][idx] = durbin_watson(df[!, metric_col_name])
+                    end
+                    if metric == :abs_error
+                        col_summary[Symbol("$(metric)_max")][idx] = maximum(df[!, metric_col_name])
                     end
                 else
                     if idx == 1
