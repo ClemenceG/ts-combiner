@@ -200,6 +200,16 @@ def apply_metrics_to_df(df, target:pd.DataFrame, model_columns, metrics=metrics)
     return results
 
 
+def summarize_df(df):
+    summary = pd.DataFrame(df.describe()).drop("count", axis=0).T
+    pres_summary = (
+        summary.style.background_gradient()
+        .set_table_attributes("style = 'display: inline'")
+        .set_caption("Statistics of the Dataset")
+        .set_table_styles([{"selector": "caption", "props": [("font-size", "16px")]}])
+    )
+    display(pres_summary)
+    return summary
 
 def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error', 'sqr_error','ap_error','above_700', 'above_900', 'Max Prediction', 'Min Prediction'], 
                       threshold_suffixes=['above_'], error_suffix='error'):
@@ -280,7 +290,9 @@ def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error'
         summary_df = pd.DataFrame.from_dict(summary, orient='index')
         # summary_df['Model'] = model_columns
         summary_df = summary_df.reset_index().rename(columns={'index': 'Model'})
+        summary_df = summary_df.set_index('Model')
         combined_summary.append(summary_df)
+        
 
     if len(combined_summary) == 1:
         return combined_summary[0]
@@ -334,7 +346,7 @@ def display_summary(summary_df, drop_columns=[], classifying='abs_error_mean', o
     for col in custom_coloring: 
         if col in summary_df.columns:
             if col in ['Max Prediction', 'Min Prediction']:
-                styled_df.set_properties(**{'background-color': 'whitesmoke'}, subset=[col])
+                styled_df.set_properties(**{'background-color': 'lightgray'}, subset=[col])
                 continue
             if col == 'Error Durbin-Watson':
                 sub_2 = np.abs(2-summary_df[col])
@@ -363,9 +375,9 @@ def display_summary(summary_df, drop_columns=[], classifying='abs_error_mean', o
     )
 
     if outpath:
-        f=open(os.path.join(outpath,'errors_sum.html'),"w") 
+        f=open(os.path.join(outpath,'errors_summary.html'),"w") 
         f.write(styled_df.to_html())
-        summary_df.to_csv(os.path.join(outpath, 'errors_sum.csv'))
+        summary_df.to_csv(os.path.join(outpath, 'errors_summary.csv'))
         f.close()
     else:
         # f=open(os.join(outpath, 'summary.html'),"w")
@@ -392,40 +404,82 @@ def get_nb_splits(folder_name):
         else: nb_splits = 24 // int(folder_name.split('_')[-2])
     return nb_splits
 
-def read_results(folder_path):
+
+# Extract Predictions for Notebook Analysis
+def read_all_experiment_predictions(folder_names: list, dir:str, prediction_type='in-sample predictions')-> dict:
+    """
+        Extract predictions for multiple experiments (different folder for each exp)
+
+        - prediction_type={'in-sample predictions', 'out-of-sample predictions', 'last in-sample', 'last predictions'}
+        Output: Dict(key = Experiment Name, Value= Dataframe with predictions from read_experiment_predictions)
+    """
+    print('Reading predictions from', folder_names)
+    results={}
+    
+    for folder in folder_names:
+
+        print('Reading predictions from experiment', folder)
 
 
+        folder_path = os.path.join(os.path.join(dir, folder), prediction_type)
+        if not os.path.exists(folder_path):
+            print('Folder does not exist', folder_path)
+            continue
+        results[folder] = read_experiment_predictions(folder_path)
+    return results
+        
+
+def read_experiment_predictions(folder_path) -> pd.DataFrame:
+    """
+        Extract predictions for One Experiment 
+        - Combining different day splits
+        Output:
+        - Dataframe: Column models
+    """
 
     nb_splits = get_nb_splits(folder_path)
     
     print('-' * 50)
     print('Obtaining results from', folder_path, 'with nb of hours in a split:', nb_splits)
     results = {}
-    for n in range(nb_splits): results[n] = []
-    nb_preds = 0
+    
+    nb_preds = {}
+    for n in range(nb_splits):
+        results[n] = []            
+        nb_preds[n] = 0
+
+        base_beg, base_end = None, None
+        base_times = None
+        base_model = None
     
     for fn in os.listdir(folder_path):
         if not fn.endswith('.csv'):
             continue
         fn_split = fn.split('.')[0].split('_')
-        key = int(fn_split[0])
+        split_idx = int(fn_split[0])
         model_name = '_'.join(fn_split[1:])
         print('-'*25, 'Model name:', model_name, '-'*25)
         
         print("Opening ", fn)
         try:
             df = pd.read_csv(os.path.join(folder_path,fn))
+            
         except FileNotFoundError as e:
             print('File not found', fn)
             continue
         # print(df.head())
 
         # curr_res = process_results(df, model_name)
-        try:
+        if 'date' not in df.columns: 
+            print('No date column', fn)
+            continue
+        # print(df.date)
+        # try:
+        df.date = pd.to_datetime(df.date, format='mixed')
             # Process Julia Dates
-            df.date = pd.to_datetime(df.date, format='%Y-%m-%dT00:%H:%M.0')
-        except ValueError as e:
-            df.date = pd.to_datetime(df.date, format='%Y-%m-%d %H:%M:%S')
+            # df.date = pd.to_datetime(df.date, format="%Y-%m-%dT00:%H:%M.0")
+        # except ValueError as e:
+        #     df.date = pd.to_datetime(df.date, format='%Y-%m-%d %H:%M:%S')
         # print('Shape:', df.shape)
         df.set_index('date', inplace=True)
         df.rename(columns={'prediction': model_name}, inplace=True)
@@ -439,18 +493,37 @@ def read_results(folder_path):
         except KeyError as e:
             pass
             # print("No Unnamed: 0 col")
-        if nb_preds==0:
-            nb_preds = df.shape[0]
+
+        if nb_preds[split_idx]==0:
+            nb_preds[split_idx] = df.shape[0]
+            base_times = df.index
+            base_beg = df.index[0]
+            base_end = df.index[-1]
+            base_model = df
         else:
-            if nb_preds!=df.shape[0]:
-                print('Number of predictions not consistent', nb_preds, df.shape[0])
+            if nb_preds[split_idx]>df.shape[0]:
+                # continue
+                print('Number of predictions not consistent', nb_preds[split_idx], df.shape[0])
+                day_fst = df.index[0]
+                day_lst = df.index[-1]
+
+                missing_beg = base_model[:day_fst].shape[0]-1
+                missing_end = base_model[day_lst:].shape[0]-1
+                print('Missing beg:', missing_beg)
+                print(base_times[missing_end:].shape)
+                beg_df = pd.DataFrame({model_name: [None]*missing_beg,'date': base_times[:missing_beg]}).set_index('date')
+                end_df = pd.DataFrame({model_name: [None]*missing_end,'date': base_times[-missing_end:]}).set_index('date')
+
+                df = pd.concat([beg_df, df, end_df], axis=0)
+            elif nb_preds[split_idx]<df.shape[0]:
+                print('Number of predictions not consistent', nb_preds[split_idx], df.shape[0])
                 continue
-        results[key].append(df)
+
+        results[split_idx].append(df)
     results_combined = []
     for k, v in results.items():
         print('Key:', k)
         results[k] = pd.concat(v, axis=1)
-        print
 
         results_combined.append(results[k])
     # for i in range(len(results_combined)):

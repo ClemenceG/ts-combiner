@@ -1,13 +1,14 @@
 name: 20m
 
 data:
-  train_file: ./data/original/20m/20m_train.csv
-  test_file: ./data/original/20m/20m_test.csv
+  train_file: ./data/original/20m.csv
+  # train_file: ./data/original/20m/20m_train.csv
+  # test_file: ./data/original/20m/20m_test.csv
 
 adap_update: 1
 run: True
 
-train_ratio: .7
+train_ratio: .2
 train_window: 168
 
 step: 24
@@ -22,10 +23,10 @@ julia_models:
     name: GLM with Gaussian Link
     params:
       fit_intercept: True
-# - GLM with Gaussian Link Intercept:
-#     name: GLM with Gaussian Link
-#     params:
-#       fit_intercept: False
+- GLM with Gaussian Link Intercept:
+    name: GLM with Gaussian Link
+    params:
+      fit_intercept: False
 
 # - Constrained Min SE (pos, equal):
 #     name: Constrained Min SE (pos, equal)
@@ -43,72 +44,56 @@ julia_models:
 #     name: Constrained Min SE (pos)
 #     params:
 #       fit_intercept: False
-# - se_sum_positive:
-#     name: se_sum_positive
-#     params:
-#       fit_intercept: True
-# - se_sum_positiveintercept:
-#     name: se_sum_positive
-#     params:
-#       fit_intercept: False
-# - se_positive:
-#     name: se_positive
-#     params:
-#       fit_intercept: True
-# - se_positiveintercept:
-#     name: se_positive
-#     params:
-#       fit_intercept: False
 
 python_models:
 
 ### Pas de "." dans les noms de modèles, si c'est un dictionaire, il faut 
 - Uniform Weights
-# - Inverse MSE 
+- Inverse MSE 
 - Min Variance Correlated
-# - Min Variance Uncorrelated
-# - Outperformance
+- Min Variance Uncorrelated
+- Outperformance
 
-# - Ridge Regression
-#     # params:
-#     #   fit_intercept: False
-#     #   lambda_: 0.5
-#     #   scale: True
-# - Ridge Regression (05 lambda, Intercept):
-#     name: Ridge Regression
-#     params:
-#       fit_intercept: False
-#       lambda_: 0.5
-#       scale: True
-# - Ridge Regression (07 lambda, Intercept):
-#     name: Ridge Regression
-#     params:
-#       fit_intercept: False
-#       lambda_: 0.7
-#       scale: True
-# - Ridge Regression (1 lambda, Intercept):
-#     name: Ridge Regression
-#     params:
-#       fit_intercept: False
-#       lambda_: 1
-#       scale: True
-# - Ridge Regression (075 lambda, Intercept):
-#     name: Ridge Regression
-#     params:
-#       fit_intercept: False
-#       lambda_: 0.75
-#       scale: True
-# - PCA + Regression
-# - PCA + Regression (4, OLS, Intercept):
-#     name: PCA + Regression
-#     params:
-#       n_components: 10
-#       fit_intercept: False
-# - PCA + Regression (10, OLS, Intercept):
-#     name: PCA + Regression
-#     params:
-#       n_components: 6
-#       fit_intercept: False
+- Ridge Regression
+    # params:
+    #   fit_intercept: False
+    #   lambda_: 0.5
+    #   scale: True
+- Ridge Regression (05 lambda, Intercept):
+    name: Ridge Regression
+    params:
+      fit_intercept: False
+      lambda_: 0.5
+      scale: True
+- Ridge Regression (07 lambda, Intercept):
+    name: Ridge Regression
+    params:
+      fit_intercept: False
+      lambda_: 0.7
+      scale: True
+- Ridge Regression (1 lambda, Intercept):
+    name: Ridge Regression
+    params:
+      fit_intercept: False
+      lambda_: 1
+      scale: True
+- Ridge Regression (075 lambda, Intercept):
+    name: Ridge Regression
+    params:
+      fit_intercept: False
+      lambda_: 0.75
+      scale: True
+- PCA + Regression
+- PCA + Regression (4, OLS, Intercept):
+    name: PCA + Regression
+    params:
+      n_components: 10
+      fit_intercept: False
+- PCA + Regression (10, OLS, Intercept):
+    name: PCA + Regression
+    params:
+      n_components: 6
+      fit_intercept: False
 
 
 # - OLS:
@@ -122,7 +107,7 @@ python_models:
 execution:
   log: 1
 
-output_path: ./results/
+output_path: ./results/3m_static/
   # Directory to save the final trained model
 # output_path: ./results/ # ../../models/final/ # Directory to save the final trained model
 

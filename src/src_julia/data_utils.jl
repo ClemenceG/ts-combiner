@@ -71,9 +71,7 @@ function extract_df_from_csv(filename::String, target::String; drop_cols::Vector
     end
 
 
-
-
-    println(first(df, 5))
+    println(first(raw_df, 5))
     println(last(raw_df, 5))
     
     println("Column Names :", names(raw_df))
@@ -145,7 +143,8 @@ function load_data(config::Dict, data_file::String)
         )
         df = vcat(data_dict[:train], data_dict[:test])
         config[:end_train_date] = last(data_dict[:train][!, :date])
-        config[:train_ratio] = config[:last_train_date]
+        config[:end_train_idx] = size(data_dict[:train])[1]
+        config[:train_ratio] = Int(config[:end_train_idx])
         println("Using Test File: ", config[:data][:test_file])
     elseif haskey(config, :train_ratio)
         # println("Train ratio provided", config[:train_ratio])
@@ -164,8 +163,16 @@ function load_data(config::Dict, data_file::String)
     return df
 end
 
+# func convert_type(val::String, type::Type)
+#     try
+#         return parse(type, val)
+#     catch
+#         return val
+#     end
+# end
 
-function load_data_and_config(config_file::String, data_file::String="", out_dir::String="", name::String="",  train_ratio::String="", train_window::String="", adap_update::String="", split_day::String="", step::String="")
+
+function load_data_and_config(config_file::String; data_file::String="", out_dir::String="", name::String="",  train_ratio::String="", train_window::String="", adap_update::String="", split_day::String="", step::String="")
 
     # Verify config file provided and check if data file is provided
     # Read Config file
@@ -182,31 +189,68 @@ function load_data_and_config(config_file::String, data_file::String="", out_dir
         config = read_config(config_file)
     end
 
+    input_vars = Dict(
+        :out_dir => (String, out_dir),
+        :name => (String, name),
+        :train_ratio => (Float64, train_ratio),
+        :train_window => (Int, train_window),
+        :adap_update => (Float64, adap_update),
+        :split_day => (Int, split_day),
+        :step => (Int, step)
+    )
     # Update Config Dict with Command Line arguments
-    config[:train_ratio] = train_ratio == "" ? config[:train_ratio] : parse(Float64, train_ratio)
-    config[:output_path] =out_dir == "" ? config[:output_path] : out_dir
-    name = name != "" && length(name) > 4 && name[end-4:end] == ".csv" ? name : name[1:end-4]
-    config[:name] = name == ""  ? config[:name] : name
-    config[:train_window] = train_window == "" ? config[:train_window] : parse(Int, train_window)
-    config[:step] = step == "" ? config[:step] : parse(Int, step)
-    if adap_update != ""
-        config[:adap_update] = parse(Float64, adap_update)
+    for (key, (cur_type, val)) in input_vars
+        if val != "" && !isnothing(val)
+            if key == :split_day && val == "peak"
+                config[key] = val
+            elseif key == :name && val != "" && length(val) > 4 && val[end-4:end] == ".csv"
+                config[key] = val[1:end-4]
+            elseif val isa cur_type
+                config[key] = val
+            else
+                config[key] = parse(cur_type, val)
+            end
+        end
     end
+    # config[:train_ratio] = train_ratio == "" ? config[:train_ratio] : parse(Float64, train_ratio)
 
-    split_day = split_day == "" ? config[:split_day] : split_day
-    if split_day != "peak"
-        config[:split_day] = parse(Int64, split_day)
-    else
-        config[:split_day] = split_day
-    end
-    config[:split_str] = string(train_ratio)
+    # Load Data
     config[:target] = haskey(config, :target) ?  config[:target] : "BQ" 
+    df = load_data(config, data_file)
+
+    # config[:output_path] =out_dir == "" ? config[:output_path] : out_dir
+    # if name != "" && length(name) > 4 && name[end-4:end] == ".csv"
+    #     name = name[1:end-4]
+    #     println("Firstt Name: ", name)
+    # else
+    #     name = name
+    #     println("Second Name: ", name)
+    # end
+    # if name != ""
+    #     config[:name] = name
+    #     println("No name provided")
+    # end
+    # # name = name != "" && length(name) > 4 && name[end-4:end] == ".csv" ? name[1:end-4] : name
+    # config[:name] = name == ""  ? config[:name] : name
+    # config[:train_window] = train_window == "" ? config[:train_window] : parse(Int, train_window)
+    # config[:step] = step == "" ? config[:step] : parse(Int, step)
+    # if adap_update != ""
+    #     config[:adap_update] = parse(Float64, adap_update)
+    # end
+
+    # if split_day == "peak"
+    #     config[:split_day] = split_day
+    # elseif split_day != ""
+    #     config[:split_day] = parse(Int64, split_day)
+    # end
+    config[:split_str] = string(train_ratio)
     if config[:julia_models] === nothing || length(config[:julia_models]) == 0
         error("No models specified in config")
     end
 
-    df = load_data(config, data_file)
-    
+    split_str = "$(config[:train_ratio])" 
+    config[:final_output] =  joinpath(config[:output_path], "$(config[:name])_$(split_str)_$(config[:train_window])_$(config[:step])_$(config[:split_day])/")
+
     return df, config
 end
 

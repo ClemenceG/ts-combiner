@@ -36,14 +36,15 @@ def load_data(config, data_file=''):
 
     train_file = config['data']['train_file'] 
 
-    if 'test_file' in config['data'].keys() and data_file == '':
+
+    if 'test_file' in config['data'].keys() and (data_file == '' or data_file == None):
         train_df = read_raw_data_csv(train_file, drop_cols=drop_cols, target=config['target']) 
         test_df = read_raw_data_csv(config['data']['test_file'], drop_cols=drop_cols, target=config['target'])
         # print(f'Concatenating {train_df.head()} and {test_df.head()}')
         df = pd.concat([train_df, test_df], axis=0)
         config['end_train_date'] = train_df.index[-1]
-        config['train_ratio'] = config['end_train_date']
-
+        config['train_ratio'] = train_df.shape[0]
+        config['end_train_idx'] = train_df.shape[0]
         # config['start_valid'] = test_df.index[0]
         # train_ratio = train_df.shape[0] / df.shape[0]
         # config['train_ratio'] = math.floor(train_ratio *10000)/10000
@@ -61,57 +62,68 @@ def load_data(config, data_file=''):
         df = read_raw_data_csv(train_file, drop_cols=drop_cols, target=config['target'])
         config['train_ratio'] = 0.8
 
-    config['split_str'] = config['data']['test_file'] if 'test_file' in config['data'].keys() else str(config['train_ratio'])
+    config['split_str'] = str(round(config['train_ratio']))
 
     print(df.head())
-    print(f'Train Ratio: {train_ratio}')
+    print(f'Train Ratio:', config['train_ratio'])
     # print(f'Last train date:', df.index[int(train_ratio * df.shape[0])])
 
     return df
 
-def load_and_update_config_data(config_file, train_file, out_dir, name, train_ratio, train_window, adap_update, split_day, step):
-    ## Read Config file
-    out_fp = ''
-    if not(train_file == ''):
+def load_and_update_config_data(config_file, train_file='', out_dir='', name='', 
+                                train_ratio='', train_window='', adap_update='', split_day='', step=''):
+    
+    if not(train_file == None or train_file == ''):
         print(f'Data file provided: {train_file}')   
         print(f'Config file provided: {config_file}')    
         config = read_config(config_file)
         config['data']['train_file'] = train_file
-    elif config_file == '':
+        
+    elif (config_file == None or config_file == ''):
         print("Specify accessible data file")
         print(f'{sys.argv[1]} not found')
         sys.exit(1)
     else:
         print(f'Config file provided: {config_file}')    
         config = read_config(config_file)
+    
+    ## Read Config file
+    input_vars = {'out_dir': (str, out_dir), 
+                    'name': (str, name),
+                    'train_ratio': (float, train_ratio),
+                    'train_window': (int, train_window),
+                    'adap_update': (float, adap_update),
+                    'split_day': (str, split_day),
+                    'step': (int, step)}
 
     ## Update Config file with Command Line Arguments
-    config['train_ratio'] = float(train_ratio) if train_ratio != '' else config['train_ratio']
-    config['output_path'] = out_dir if out_dir != '' else config['output_path']
-    name = name[:-4] if name != '' and name[-4:] == '.csv' else name
-    config['name'] = name if name != '' else config['name']
-    config['train_window'] = int(train_window) if train_window != '' else config['train_window']
-    config['step'] = int(step) if step != '' else config['step']
-    config['adap_update']  = float(adap_update) if adap_update != '' else config['adap_update']
-    split_day  = split_day if split_day != '' else config['split_day']
-    if split_day != 'peak': 
-        try: 
-            split_day = int(split_day)
-        except: 
-            print('Invalid split_day value. Defaulting to 1')
-            split_day = -1
-    config['split_day'] = split_day
+    for key, (settype, value) in input_vars.items():
+        if value != None and value != '':
+            if key == 'split_day' and value == 'peak':
+                config[key] = value
+            elif key == 'split_day':
+                try: 
+                    split_day = int(split_day)
+                except: 
+                    print('Invalid split_day value. Defaulting to 1')
+                    split_day = -1
+            elif key == 'name' and len(value) >4 and value[-4:] == '.csv':
+                config[key] = value[:-4]
+            else:
+                config[key] = settype(value)
 
-    config['split_str'] = str(float(train_ratio))
+    ## Load Data
+    config['target'] = config['target'] if 'target' in config.keys() else 'BQ'
+    df = load_data(config, train_file)  # Load data and update config file
+
+    config['split_str'] = str(int(config['train_ratio']))
     new_folder = config['name']+"_"+config['split_str']+"_"+str(config['train_window'])+"_"+str(config['step'])+"_"+str(config['split_day'])+"/"
     config['final_output'] = os.path.join(config['output_path'], new_folder)
-    config['target'] = config['target'] if 'target' in config.keys() else 'BQ'
     if config['python_models'] == None or len(config['python_models']) == 0:
         raise Exception('No model specified in config file')
     
 
-    ## Load Data
-    df = load_data(config, train_file)  # Load data and update config file
+
 
     return df, config
 

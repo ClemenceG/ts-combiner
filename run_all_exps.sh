@@ -55,11 +55,17 @@ OUT_DIR="results/20m_split/"
 # STEP="$9
 
 DATA_FILE_="./data/original/3m.csv"
+# DATA_FILE_="./data/original/puisclim_cm1.csv"
 NAME="3m.csv"
 OUT_DIR="results/3m_static/"
+# ./run_all_models.sh "config_files/config.yaml" -f "$DATA_FILE_" -r 0.2  -o "$OUT_DIR" -n "$NAME" -w 0 -a 1 -s 0 -t 0
+# ./run_all_models.sh "config_files/config.yaml" 
+
+
 # ./run_all_models.sh "config_files/config.yaml" "$DATA_FILE_" 0.2 "$OUT_DIR" "$NAME" 0 1 0 480
+# ./run_all_models.sh "config_files/config.yaml" "$DATA_FILE_" 1 "$OUT_DIR" "$NAME" 0 0 0 0
+
 # ./run_all_models.sh "config_files/config.yaml" "$DATA_FILE_" 0.2 "$OUT_DIR" "$NAME" 0 0 0 0
-./run_all_models.sh "config_files/config.yaml" "$DATA_FILE_" 1 "$OUT_DIR" "$NAME" 0 0 0 0
 
 
 # ./run_all_models.sh "config_files/config.yaml" "$DATA_FILE_" 0.2 "$OUT_DIR" "$NAME" 0 1 1 0
@@ -116,6 +122,18 @@ OUT_DIR="results/20m_static/"
 #     ./run_all_models.sh "config_files/config.yaml" "$DATA_FILE_" 0.2 "$OUT_DIR" "$NAME" 0 1 "peak"
 #     ./run_all_models.sh "config_files/config.yaml" "$DATA_FILE_" 0.2 "$OUT_DIR" "$NAME" 0 1 "peak" 0
 
+##################### DIFFERENT NB OF MODELS ####################
+FOLDER="./data/selected_mse/"
+OUT_DIR="results/selected_mse/"
+for DATA_FILE in $(ls $FOLDER*.csv); do
+    NAME=$(basename $DATA_FILE)
+    # for n in 1 2 3 4 5 6 7 8 9 10; do
+        # OUT_DIR="results/selected_mse/$n/"
+    echo "NAME: $NAME" "DATA_FILE: $DATA_FILE" "OUT_DIR: $OUT_DIR" "n: $n"
+    ./run_all_models.sh "config_files/config.yaml" -f "$DATA_FILE" -o "$OUT_DIR/static/" -n "$NAME" -w 0 -s 0
+    ./run_all_models.sh "config_files/config.yaml" -f "$DATA_FILE" -o "$OUT_DIR/dynamic/" -n "$NAME" -w 0 -s 24
+    # done
+done
 
 # DATA_FILE_="./data/original/20m.csv"
 # NAME="20m.csv"

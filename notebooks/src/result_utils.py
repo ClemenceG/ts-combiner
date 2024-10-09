@@ -20,7 +20,7 @@ def get_nb_splits(folder_name):
     if last == 24: return 1
     return 24 // last
 
-def read_results(folder_names, RES_DIR):
+def read_predictions_diff_folders(folder_names, RES_DIR):
     # Load all results in Folder 
     print('Folder names:', folder_names)
     print('RES_DIR:', RES_DIR)
@@ -53,7 +53,7 @@ def read_results(folder_names, RES_DIR):
                 continue
             fn_split = fn.split('.')[0].split('_')
             key = int(fn_split[0])
-            model_name = '_'.join(fn_split[1:])
+            model_name = '_'.join   (fn_split[1:])
             print('-'*25, 'Model name:', model_name, '-'*25)
             print('Key:', key)
             try:

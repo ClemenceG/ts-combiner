@@ -358,10 +358,11 @@ def summarize_metrics(df, base_models, ens_models, step=0, metrics = ['error', '
                         if metric_name == 'error':
                             # Calculate Skewness
                             skewness = curr_df[metric_col].skew()
+
                             summary[col][metric_name + '_skewness'] = skewness                    
                             # Durbin-Watson Test
-                            # durbin_watson_metric = durbin_watson(curr_df[metric_col])
-                            # summary[col][metric_name + '_durbin_watson'] = durbin_watson_metric
+                            durbin_watson_metric = durbin_watson(curr_df[metric_col])
+                            summary[col][metric_name + '_durbin_watson'] = durbin_watson_metric
 
                     elif metric_name.endswith('relative_mae'):
                         if metric_name == 'relative_mae': compared_to = 'Dynamic Best Base Model'
