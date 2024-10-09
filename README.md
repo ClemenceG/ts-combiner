@@ -1,35 +1,38 @@
 # Project README
 
 ## Repo Content
-- `run_all_models.sh` : Run both julia and python models with specified config files
-- `run_all_exps.sh` : Bash file for running other bash scripts
-- `generate_combination_analysis.sh` : from results from run_all_models, generates coefficient plots
-- `generate_input_analysis.sh` : Generate plots and html for input files
-- `/config_files`: contains template yaml files for julia and python experiments
-- `/data`: contains csv files
-- `/results`: coefficents and models (coded as `/idx_modelname_trainratio_trainwindow_step_daysplit/`)
+- `run_all_models.sh` : Shell script to run both julia and python code with specified configuration files and parameters
+<!-- - `run_all_exps.sh` : Bash file for running other bash scripts -->
+<!-- - `generate_combination_analysis.sh` : Generates PDF and HTML files with analysis of predictions from CSV Files -->
+- `generate_analysis.sh` : Generate plots and html for input files <!-- CORRECT -->
+- `/config_files`: contains template yaml file
+- `/data`: contains input csv files
+- `/results`: Example Outputs (coded as `/idx_modelname_trainratio_trainwindow_step_daysplit/`)
 - `/src`: contains code for pipelines, data processing
+    - `run_models.py`: running models (called by run_all_models.sh)
+    - `run_models.jl`: running models (called by run_all_models.sh)
     - `src/src_python`
-      - `src_python/run_models.py`: running models (called by run_all_models.sh)
-      - `src_python/data_utils.py`: code to process data and config files
-      - `src_python/res_utlis.py`: code to process and results, generate visualizations
+      - `src_python/data_utils.py`: code to process input data and config files
+      - `src_python/res_utlis.py`: code to process and format results, generate visualizations
       - `src_python/models/`: python models
-      - `src_python/input_analysis.py`: generate input analysis (called by generate_input_analysis.sh) -> generates html, pdf 
-      - `src_python/combination_analysis.py`: generate output analysis (called by generate_combination_analysis.sh)
+      - `src_python/generate_analysis.py`: generate predictions analysis (called by generate_input_analysis.sh) outputs html, pdf 
+      <!-- - `src_python/combination_analysis.py`: generate output analysis (called by generate_combination_analysis.sh) -->
     - `src/src_julia`
-      - `src_python/run_models.jl`: running models (called by run_all_models.sh)
-      - `src_python/data_utils.jl`: code to process data and config files
-      - `src_python/res_utlis.jl`: code to process and results, generate visualizations
-      - `src_python/models.jl`: julia models
-- `/notebooks`: 
-    - `notebooks/0_data_analysis.ipynb`: data analysis - Python
-    - `notebooks/0_synthetic_data.ipynb`: generate synthetic csv files to test models  - Python
-    - `notebooks/1_julia_models.ipynb`: playground for julia model - Julia
-    - `notebooks/1_python_models.ipynb`: playground for python model - Python
-    - `notebooks/2_results_visualization_dynamic.ipynb`: playground for python and julia prediction visualizations for dynamic models - Python
-    - `notebooks/2_compare_window_frames.ipynb`: compare dynamic models, considering different train window sizes - Python
-    - `notebooks/2_compare_model_count.ipynb`: compare dynamic models, considering different number model inputs - Python
-    - `notebooks/2_visualize_coefficients.ipynb`: coeficient visualizations - Python
+      - `src_julia/data_utils.jl`: code to process input data and config files
+      - `src_julia/res_utlis.jl`: code to process and format results, generate visualizations
+      - `src_julia/models.jl`: julia models
+- `/notebooks` - Python: 
+    - `notebooks/0_data_analysis.ipynb`: data analysis
+    - `notebooks/0_synthetic_data.ipynb`: generate synthetic csv files to test models
+    <!-- - `notebooks/1_julia_models.ipynb: playground for julia model - Julia -->
+    <!-- - `notebooks/1_python_models.ipynb`: playground for python model - Python -->
+    - `notebooks/1_qlearning_algo.ipynb`: Q Learning Algorithm for Dynamic Best Model Selection
+    - `notebooks/2_compare_multiple_expirements.ipynb`: Compare In-Sample or Out-Of-Sample Prediction Performances between Different Experiments
+    - `notebooks/2_visualize_coefficients.ipynb`: coeficient visualizations
+    - `notebooks/2_visualize_one_experiment.ipynb`: Compare different combination models for one experiment
+    - `notebooks/3_sanity_checks.ipynb`: Playground for different sanity checks
+    <!-- - `notebooks/2_compare_window_frames.ipynb`: compare dynamic models, considering different train window sizes - Python -->
+    <!-- - `notebooks/2_compare_model_count.ipynb`: compare dynamic models, considering different number model inputs - Python -->
 
 
 ## Input Data Format
@@ -47,22 +50,40 @@ Models are iteratively trained, thus train/test split is done such that test dat
 
 
 **Run Both Julia & Python Experiments** by executing the Bash script with the YAML configuration file as an argument:
+<!-- 
+        'train_file': ('f', 'Path to data file'),
+        'train_ratio': ('r', 'Training ratio'),
+        'out_dir': ('o', 'Output directory'),
+        'name': ('n', 'Name of the experiment'),
+        'train_window': ('w', 'Training window'),
+        'adap_update': ('a', 'Adaptive update'),
+        'split_day': ('t', 'Split day'),
+        'step': ('s', 'Step'), -->
+    ```
+    ./run_all_models.sh /path/to/config.yaml [-fronwats]
+    ```
+    Replace `/path/to/config.yaml` with the actual path to your YAML file.
 
-    ```
-    ./run_all_models.sh /path/to/julia/config.yaml /path/to/python/config.yaml 
-    ```
-    Replace `/path/to/your/config.yaml` with the actual path to your YAML file.
+  Options
+  **-f**  Path to input train data
+  **-r** Train Ratio
+  **-o** Output directory
+  **-n**  Name of experiment
+  **-w**  Training window size
+  **-a**  Adaptive update coefficient (defaut: 1)
+  **-t**  Type of or number of divisions in a day
+  **-s**  Size of step forward, i.e. time between two estimations
 
     Example: 
     ```
-    ./run_all_models.sh config_files/julia_multiple.yaml config_files/python_multiple.yaml
+    ./run_all_models.sh config_files/conig.yaml
     ```
     Can overwrite YAML information (except models)
     ```
-    ./run_all_models.sh "config_files/julia_multiple.yaml" "config_files/python_multiple.yaml" "DATA_FILE" "TRAIN_RATIO" "OUT_DIR" "$NAME" "TRAIN_WINDOW_SIZE" "ADAPTIVE_PARAMETER"
+    ./run_all_models.sh "config_files/config.yaml" -f "DATA_FILE" -r "TRAIN_RATIO" -o "OUT_DIR" -n "$NAME" -w 168 -a 0.8 -t "peak"-s 24
     ```
 
-The script will verify the existence of the specified YAML files and training code. predictions for test set and coefficients will, will be saved to the paths specified in the YAML file.
+The script will verify the existence of the specified YAML files and training code. Predictions for test set and coefficients will be saved to the paths specified in the YAML file.
 
 
 
@@ -139,15 +160,15 @@ __train_window__ = {-1, n} : nombre de pas dans la fênetre d'entrainement
 - train_window: n : $T_1 - T_0 = n$ (si step $\neq$ -1: fenêtre glissante d'entrainement)
 
 __split_day__ = {peak, -1, n} : division de la journée, en tranche de $n$ pas. Pour garantir que le réentrainement se fait toujours à la même heure, n doit être un diviseur de 24. Entrainement se fait sur les mêmes tranches.
-- split_day: peak :  [[6, 7, 8, 9], [10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21], [22, 23, 0, 1, 2, 3, 4, 5]]
+- peak :  [[6, 7, 8, 9], [10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21], [22, 23, 0, 1, 2, 3, 4, 5]]
 
 __adap_update__ = \[0,1\] coefficient stabilisation parameter
 
 ## Input Analysis
 
-Call the following to obtain a pdf with multiple graphs and html with errors and metrics on train ratio
+Call the following to obtain a pdf with multiple graphs and html with errors and metrics for the predictions within the specified range of the ratio
 ```
- ./generate_data_analysis.sh IN_FILE OUT_DIR TARGET TRAIN_RATIO
+ ./generate_analysis.sh IN_FILE OUT_DIR TARGET RATIO
 ```
 
 
