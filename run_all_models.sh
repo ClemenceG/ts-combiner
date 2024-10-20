@@ -52,8 +52,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-echo "DATA_FILE: $DATA_FILE" "TRAIN_RATIO: $TRAIN_RATIO"          
-echo "OUTPUT_DIR: $OUTPUT_DIR" "NAME: $NAME" "TRAIN_WINDOW: $TRAIN_WINDOW" "ADAP_UPDATE: $ADAP_UPDATE" "SPLIT_DAYS: $SPLIT_DAYS" "STEP: $STEP"
+# echo "DATA_FILE: $DATA_FILE" "TRAIN_RATIO: $TRAIN_RATIO"          
+# echo "OUTPUT_DIR: $OUTPUT_DIR" "NAME: $NAME" "TRAIN_WINDOW: $TRAIN_WINDOW" "ADAP_UPDATE: $ADAP_UPDATE" "SPLIT_DAYS: $SPLIT_DAYS" "STEP: $STEP"
 
 # DATA_FILE="$2"
 # TRAIN_RATIO="$3"
@@ -64,44 +64,43 @@ echo "OUTPUT_DIR: $OUTPUT_DIR" "NAME: $NAME" "TRAIN_WINDOW: $TRAIN_WINDOW" "ADAP
 # SPLIT_DAYS="$8"
 # STEP="$9"
 
-echo "Running training for $DATA_FILE with train ratio $TRAIN_RATIO and output directory $OUTPUT_DIR"
+# echo "Running training for $DATA_FILE with train ratio $TRAIN_RATIO and output directory $OUTPUT_DIR"
 echo "If Specified: Using $TRAIN_RATIO train ratio, $OUTPUT_DIR output directory, $TRAIN_WINDOW train window, $ADAP_UPDATE adaptive update"
 echo "If Specified: Using $SPLIT_DAYS split days, $STEP step"
 
-JULIA_TRAINING_SCRIPT="src/src_julia/run_models.jl"
+JULIA_TRAINING_SCRIPT="src/run_models.jl"
 # Check if the training.py script exists
 if [ -f "$JULIA_TRAINING_SCRIPT" ]; then
-    echo "Found Training script: $JULIA_TRAINING_SCRIPT"
+    echo ""
 else
-    echo "Tuning script not found at: $JULIA_TRAINING_SCRIPT"
+    echo "Training script not found at: $JULIA_TRAINING_SCRIPT"
     exit 1
 fi
 if [ -f "$CONFIG_FILE" ]; then
-    echo "Found configuration file: $CONFIG_FILE"
+    echo ""
 else
     echo "Configuration file not found at: $CONFIG_FILE"
     exit 1
 fi
-julia "$JULIA_TRAINING_SCRIPT" "$CONFIG_FILE" -f "$DATA_FILE" -r "$TRAIN_RATIO" -o "$OUTPUT_DIR" -n "$NAME" -w "$TRAIN_WINDOW" -a "$ADAP_UPDATE" -s "$SPLIT_DAYS" -t "$STEP"
+julia "$JULIA_TRAINING_SCRIPT" "$CONFIG_FILE" -f "$DATA_FILE" -r "$TRAIN_RATIO" -o "$OUTPUT_DIR" -n "$NAME" -w "$TRAIN_WINDOW" -a "$ADAP_UPDATE" -t "$SPLIT_DAYS" -s "$STEP"
 # "$DATA_FILE" "$TRAIN_RATIO" "$OUTPUT_DIR" "$NAME" "$TRAIN_WINDOW" "$ADAP_UPDATE" "$SPLIT_DAYS" "$STEP"
 # 
 
 # Path to training.py script
-PYTHON_TRAINING_SCRIPT="src/src_python/run_models.py"
+PYTHON_TRAINING_SCRIPT="src/run_models.py"
 if [ -f "$PYTHON_TRAINING_SCRIPT" ]; then
-    echo "Found Training script: $PYTHON_TRAINING_SCRIPT"
+    echo ""
 else
-    echo "Tuning script not found at: $PYTHON_TRAINING_SCRIPT"
+    echo "Training script not found at: $PYTHON_TRAINING_SCRIPT"
     exit 1
 fi
 if [ -f "$CONFIG_FILE" ]; then
-    echo "Found configuration file: $CONFIG_FILE"
+    echo ""
 else
     echo "Configuration file not found at: $CONFIG_FILE"
     exit 1
 fi
-python "$PYTHON_TRAINING_SCRIPT" "$CONFIG_FILE" -f "$DATA_FILE" -r "$TRAIN_RATIO" -o "$OUTPUT_DIR" -n "$NAME" -w "$TRAIN_WINDOW" -a "$ADAP_UPDATE" -s "$SPLIT_DAYS" -t "$STEP"
-# python "$PYTHON_TRAINING_SCRIPT" "$CONFIG_FILE" "$DATA_FILE" "$TRAIN_RATIO" "$OUTPUT_DIR" "$NAME" "$TRAIN_WINDOW" "$ADAP_UPDATE" "$SPLIT_DAYS" "$STEP"
+python "$PYTHON_TRAINING_SCRIPT" "$CONFIG_FILE" -f "$DATA_FILE" -r "$TRAIN_RATIO" -o "$OUTPUT_DIR" -n "$NAME" -w "$TRAIN_WINDOW" -a "$ADAP_UPDATE" -t "$SPLIT_DAYS" -s "$STEP"
 
 if [ $? -eq 0 ]; then
     echo "Training completed successfully."

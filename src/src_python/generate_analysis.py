@@ -1,5 +1,5 @@
 from data_utils import read_raw_data_csv, split_train_test
-from res_utils import apply_and_summarize_metrics, display_summary, read_results
+from res_utils import apply_and_summarize_metrics, display_summary, read_all_experiment_predictions, read_experiment_predictions
 import sys
 import numpy as np
 import pandas as pd
@@ -20,7 +20,7 @@ def add_dates(df):
 
     return df
 
-def plot_correlation_matrix(corr_matrix, title=None):
+def plot_correlation_matrix(corr_matrix, title=None, path=None):
     mask = np.tril(np.ones_like(corr_matrix, dtype=bool))
     np.fill_diagonal(mask, False)
     plt.figure(figsize=(16, 20))
@@ -32,28 +32,30 @@ def plot_correlation_matrix(corr_matrix, title=None):
         corr_plot.suptitle(title)
     else: 
         corr_plot.suptitle('Correlation Matrix')
+
     plt.close()
     return corr_plot
 
 
 def generate_pairplot(df, path=None, pdf=None, target='BQ'):
-    st = time.process_time()
-    print(f"Time: {st}")
+    # st = time.process_time()
+    # print(f"Time: {st}")
     pp = sns.pairplot(df.sample(1000), hue=target, palette='coolwarm', height=2.5).fig
-    et = time.process_time()
-    print(f"Time taken to generate pairplot: {et-st}")
+    # et = time.process_time()
+    # print(f"Time taken to generate pairplot: {et-st}")
     pp.suptitle(f'Pairplot of Data with {target} as hue (1000 samples)')
     plt.close()
     return pp
 
 import time
 def generate_pairplot_error(df, path=None, pdf=None):
-    st = time.process_time()
-    print(f"Time: {st}")
+    # st = time.process_time()
+    # print(f"Time: {st}")
     pp = sns.pairplot(df.sample(1000), height=2.5).fig
-    et = time.process_time()
-    print(f"Time taken to generate pairplot error: {et-st}")
+    # et = time.process_time()
+    # print(f"Time taken to generate pairplot error: {et-st}")
     pp.suptitle('Pairplot of Errors (1000 samples)')
+    
     plt.close()
     return pp
 
@@ -76,7 +78,7 @@ def group_by_(df, group, models):
     df_grouped_std = df.groupby(group).std()
     return df_grouped, df_grouped_std
 
-def plot_group_by(df, models, target, path=None, pdf=None, ylabel='AE', group='hour', resids=True, std=False):
+def plot_group_by(df, models, target, path=None, pdf=None, ylabel='AE', group='hour', resids=True, std=False, verbose=True):
     plt.figure(figsize=(20, 10))
     df_mean, df_std = group_by_(df, group, models) 
     i = 0
@@ -101,6 +103,8 @@ def plot_group_by(df, models, target, path=None, pdf=None, ylabel='AE', group='h
     plt.xlabel(xlabel)
     plt.title(f'Mean {ylabel} per {group.capitalize()}')
     fig = plt.gcf()
+    if path: path= path+ f'groupby{ylabel}per{group}.png'
+    plot_output(plt,path=path, pdf=pdf, verbose=verbose)
     plt.close()
     return fig
 
@@ -139,7 +143,7 @@ def group_by_two(df, group1, group2,):
     df_grouped_std = df.groupby([group1, group2]).std()
     return df_grouped, df_grouped_std
 
-def plot_by_two_groups(df, models, target, path=None, pdf=None, ylabel='AE', group1='day_of_week', group2='hour'):
+def plot_by_two_groups(df, models, target, path=None, pdf=None, ylabel='AE', group1='day_of_week', group2='hour', verbose=True):
     mean_group, _ = group_by_two(df, group1, group2)
     # print(mean_group)
     combined = []
@@ -161,6 +165,9 @@ def plot_by_two_groups(df, models, target, path=None, pdf=None, ylabel='AE', gro
     plt.legend()
     plt.tight_layout()
     fig = plt.gcf()
+    
+    if path: path = path+f'mean_{ylabel}_{name_group[group1]}_{name_group[group1]}.png'
+    plot_output(plt, path=path, pdf=pdf, verbose=verbose)
     plt.close()
     return fig
 
@@ -199,9 +206,9 @@ def plot_autocorrelation(df, models, lag_n, target=None, path=None, pdf=None):
     for m in models:
         curr_lag = pd.concat([df[m]]+ [df[m].shift(n) for n in range(1, lag_n)], axis=1)
         curr_lag.columns = ['t'] + [f't-{n}' for n in range(1, lag_n)]
-        print(curr_lag.head())
+        # print(curr_lag.head())
         curr_corr =  curr_lag.corr()
-        print(curr_corr.head())
+        # print(curr_corr.head())
         cross_corr[m] = curr_corr['t']
     if target is not None:
         df_lag = pd.concat([df[target]] + [df[target].shift(n) for n in range(1, lag_n)], axis=1)
@@ -209,7 +216,7 @@ def plot_autocorrelation(df, models, lag_n, target=None, path=None, pdf=None):
         lag_corr = df_lag.corr()
         
         cross_corr[target] = lag_corr['t']
-    cross_corr_df = cross_corr
+    cross_corr_df = pd.DataFrame.from_dict(cross_corr)
     print(cross_corr_df.head())
     plt.figure(figsize=(20, 10))
     plt.plot(cross_corr_df)
@@ -219,6 +226,17 @@ def plot_autocorrelation(df, models, lag_n, target=None, path=None, pdf=None):
     fig = plt.gcf()
     plt.close()
     return fig
+
+def plot_output(plt, path=None, pdf=None, verbose=True):
+    if pdf:
+        pdf.savefig()
+    elif path:
+        # print('Trip')
+        plt.savefig(path)
+        plt.show()
+    elif verbose:
+        plt.show()
+
 
 def plot_lag_plots(df, target, path=None, pdf=None):
     axes, fig = plt.subplots(2, 3, figsize=(20, 10))
@@ -239,13 +257,13 @@ if __name__ == "__main__":
     csv_file, out_dir = sys.argv[1], sys.argv[2]
     for v in [csv_file, out_dir]:
         if not v or v == "":
-            raise ValueError("Please provide all the required arguments")
+            raise ValueError("Please provide file or folder for analysis and output path")
     target = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3]!='' else 'BQ'
     ratio = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4]!='' else 1
         
     if csv_file.split('.')[-1] != 'csv' and os.path.isdir(csv_file):
         print(f"Reading data from folder {csv_file}")
-        df = read_results(csv_file)
+        df = read_experiment_predictions(csv_file)
     elif csv_file.split('.')[-1] == 'csv':
         print(f"Reading data from csv {csv_file}")
         df = read_raw_data_csv(csv_file)
@@ -292,80 +310,26 @@ if __name__ == "__main__":
 
     # Create a PDF to store all plots
     pdf_path = f"{out_dir}/all_plots.pdf"
+    print(f'Generating Plots...')
+    quiet=True
     plots = [
         generate_pairplot_error(error),
-        # generate_pairplot(df_train, target=target),
-        # plot_correlation_matrix(corr_),
-        # plot_correlation_matrix(corr_error, title='Correlation Matrix Error'),
-        # plot_group_by(se, models, target, ylabel='SE', group='hour'),
-        # plot_group_by(se, models, target, ylabel='SE', group='month'),
-        # plot_group_by(se, models, target, ylabel='SE', group='day_of_week'),
-        # plot_by_two_groups(se, models, target, ylabel='SE', group1='day_of_week', group2='hour'),
-        # plot_by_two_groups(se, models, target, ylabel='SE', group1='month', group2='year'),
+        generate_pairplot(df_train, target=target),
+        plot_correlation_matrix(corr_),
+        plot_correlation_matrix(corr_error, title='Correlation Matrix Error'),
+        plot_group_by(se, models, target, ylabel='SE', group='hour', verbose=False),
+        plot_group_by(se, models, target, ylabel='SE', group='month', verbose=False),
+        plot_group_by(se, models, target, ylabel='SE', group='day_of_week', verbose=False),
+        plot_by_two_groups(se, models, target, ylabel='SE', group1='day_of_week', group2='hour', verbose=False),
+        plot_by_two_groups(se, models, target, ylabel='SE', group1='month', group2='year', verbose=False),
         plot_autocorrelation(se,  models,48),
         plot_autocorrelation(se,  models,200),
         plot_autocorrelation(se,  models,1000)
     ]
-
-    # pp = generate_pairplot(df_train, target=target)
-    # corr_plot = plot_correlation_matrix(corr_)
-    # corr_plote = plot_correlation_matrix(corr_error, title='Correlation Matrix Error')
-    
-    # print("Plotting Group by")
-    # st = time.process_time()
-    # pgbh = plot_group_by(se, models, target, ylabel='SE', group='hour')
-    # pgbm = plot_group_by(se, models, target, ylabel='SE', group='month')
-    # pgbdow =  plot_group_by(se, models, target, ylabel='SE', group='day_of_week')
-    # print("Group by plot time", time.process_time()-st)
-
-    # print("Plotting Group by Constraints")
-    # pgbdh = plot_by_two_groups(se, models, target, ylabel='SE', group1='day_of_week', group2='hour')
-    # pgbym = plot_by_two_groups(se, models, target, ylabel='SE', group1='year', group2='month')
-
-    
-    # print("Plotting Lag plots")
-    # st = time.process_time()
-    # pa = plot_autocorrelation(se,  models,48)
-    # pa200 = plot_autocorrelation(se,  models,200)
-    # pa1000 = plot_autocorrelation(se,  models,1000)
-    # print("Autocorrelation plot time", time.process_time()-st)
-
+    print(f'Finished Generating Plots;\nStoring...')
     with PdfPages(pdf_path) as pdf:
         for plot in plots:
             pdf.savefig(plot)
-        # print("Generating Pairplots")
-        # # generate_pairplot(df_train, pdf=pdf, target=target)
-        # st = time.process_time()
-        # pdf.savefig(ppe)
-        # it = time.process_time()
-        # print(f"Time taken to save pairplot error: {it-st}")
-        # pdf.savefig(pp)
-        # et = time.process_time()
-        # print(f"Time taken to save pairplot: {et-it}")
-        # print("Generating Pairplot Error")
-
-        # print("Plotting Correlation Matrix")
-        # st = time.process_time()
-        # pdf.savefig(corr_plot)
-        # pdf.savefig(corr_plote)     
-        # print("Corrleation plot time", time.process_time()-st)
-
-        # st = time.process_time()
-        # pdf.savefig(pgbh)
-        # pdf.savefig(pgbm)
-        # pdf.savefig(pgbdow)
-        # print("Group by plot time", time.process_time()-st)
-
-
-        # print("Plotting Group by Constraints")
-        # st = time.process_time()
-        # pdf.savefig(pgbdh)
-        # pdf.savefig(pgbym)
-        # print("Group by plot time", time.process_time()-st)
-
-        
-        # # plot autocorrelation
-        # # plot_autocorrelation(df_train, models, target=target, pdf= pdf)
 
     print("All plots stored in ", pdf_path)
 

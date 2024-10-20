@@ -195,7 +195,7 @@ class LinearNormalEquation(BaseEstimator):
 
 ## PCA + Regression ##   
 class PCR(BaseEstimator):
-    def __init__(self, n_components = 4, fit_intercept=True, lambda_=1.0, lasso=False, ridge=False):
+    def __init__(self, n_components = 4, fit_intercept=False, lambda_=1.0, lasso=False, ridge=False):
         self.n_components = n_components
         self.fit_intercept = fit_intercept
         self.lasso = lasso

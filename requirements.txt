@@ -2,7 +2,9 @@ pandas
 joblib
 pyyaml
 scikit-learn
-# pytorch
-# torch --index-url https://download.pytorch.org/whl/cu118
-# torchvision
 argparse
+numpy
+statsmodels
+matplotlib
+seaborn
+importlib

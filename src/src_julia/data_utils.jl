@@ -5,8 +5,24 @@ using DataFrames
 import CSV: read
 import YAML
 
-export load_data_and_config, extract_df_from_csv, split_target, get_data_splits
+export load_data_and_update_config, extract_df_from_csv, split_target, get_data_splits
+export load_config, load_data, update_config, clean_df_for_analysis
 
+
+
+function _time_parser(date::String)
+    for fmt in ["yyyymmddHHMM", "yyyy-mm-dd HH:MM:SS", 
+                "yyyy-mm-dd HH:MM", "yyyy-mm-dd H:MM", ]
+        try
+            return DateTime(date, fmt)
+        catch
+            # Only continue to try other formats
+            continue  
+        end
+    end
+    println("Datetime str format off: ", date)
+    return date # Or another appropriate default
+end
 
 function _time_parser(date)
     for fmt in ["yyyymmddHHMM", "yyyy-mm-dd HH:MM:SS", 
@@ -22,7 +38,7 @@ function _time_parser(date)
     return date # Or another appropriate default
 end
 
-function _drop_cols(raw_df, addi_cols_to_drop::Vector{Symbol})
+function _drop_cols(raw_df::DataFrame, addi_cols_to_drop::Vector{Symbol})
     for cols_to_drop in [[:timestamp], [:Column26, :Column27, :residus_POND, :POND], 
             [:timestamp, :date, :Column7], 
             [:POND, :residus_POND]]
@@ -45,7 +61,57 @@ function _drop_cols(raw_df, addi_cols_to_drop::Vector{Symbol})
     # println("No cols dropped")
     return raw_df
 end
+function clean_df_for_analysis(raw_df::DataFrame; residuals::Bool = false, correl::Bool = false)
+    select!(raw_df, [k for (k,v) in pairs(eachcol(raw_df)) if !all(ismissing, v)])
+    
+    dropmissing!(raw_df)
+    println(last(raw_df, 5))
+    
+    
+    if typeof(raw_df[:, :date]) == Vector{Int}
+        println("Converting Date to String")
+        raw_df[!, :date] = string.(raw_df[!, :date])
+    else
+        println("Date is already in String format")
+    end
+    
+    # print(typeof(raw_df[:, :date]))
+    
+    if typeof(raw_df[:, :date]) != Vector{DateTime}
+        raw_df[!,:date]= _time_parser.(raw_df[!,:date])
+    end
 
+    target_column = :BQ
+    df = _drop_cols(raw_df, Vector{Symbol}())
+#     df = select(df, Not([:y])) #################################### DROPPING Y
+    
+    if correl
+        df[!,:M1] = df[!,:M2]
+        df = select(df, [:M1, :M2, target_column, :date])
+    end
+    println(first(df, 5))
+    println(last(df, 5))
+    df_X = select(df, Not([target_column]))
+
+    if residuals
+        df_X = select(df_X, Not([:date])) .- df[!, target_column]
+        y = zeros(size(df, 1))
+        print("#### Data Converted to Residuals ####")
+    else  
+        y = df[!, target_column]
+    end
+    println(first(df_X, 5))
+    println(last(df_X, 5))
+    dates = df[!, :date]
+    X = Array{Float64, 2}(select(df_X, Not([:date])))
+    println("Column Names :", names(df_X))
+    start_datetime = df[1, :date]
+    end_datetime = last(df[!, :date])
+    println("Start Date: ", (start_datetime))
+    println("End Date: ", end_datetime)
+    println(size(dates)[1]/24)
+    return dates, df_X, X, y
+end
 
 
 function extract_df_from_csv(filename::String, target::String; drop_cols::Vector{Symbol}=[])
@@ -117,21 +183,21 @@ function split_target(df::DataFrame, target::String=:BQ)
     return X, y
 end
 
+function load_config(config_file::String)
+    return YAML.load_file(config_file; dicttype=Dict{Symbol, Any})
+end 
+
+
 function read_config(config_file::String)
-    config = nothing
-    # open(config_file, "r") do file
-    #     config = YAML.load(file,  dicttype=Dict{Symbol,Any})
-    # end
     config = YAML.load_file(config_file; dicttype=Dict{Symbol, Any})
 
     return config
 end
 
-function load_data(config::Dict, data_file::String)
-
-    
+function load_data(config::Dict; data_file::String="")
     drop_cols = haskey(config, :drop_columns) ? push!(config[:drop_columns], "Unnamed: 6") : ["Unnamed: 6"]
 
+    config[:data][:train_file] = data_file == "" ? config[:data][:train_file] : data_file
     train_file = config[:data][:train_file]
     println("Training data ", train_file)
 
@@ -163,52 +229,43 @@ function load_data(config::Dict, data_file::String)
     return df
 end
 
-# func convert_type(val::String, type::Type)
-#     try
-#         return parse(type, val)
-#     catch
-#         return val
-#     end
-# end
 
 
-function load_data_and_config(config_file::String; data_file::String="", out_dir::String="", name::String="",  train_ratio::String="", train_window::String="", adap_update::String="", split_day::String="", step::String="")
+function load_data_and_update_config(config::Dict{Symbol, Any}; args::Dict{String, Any})
 
     # Verify config file provided and check if data file is provided
     # Read Config file
-    if !isempty(data_file)
-        @info "Data file provided: $data_file\n"
-        @info "Config file provided: $config_file\n"
-        config = read_config(config_file)  
-        config[:data][:train_file] = data_file
+    if haskey(args, "data_file") && args["data_file"] != ""
+        # @info "Data file provided: $data_file\n"
+        # @info "Config file provided: $config_file\n"
+        # config = read_config(config_file)  
+        config[:data][:train_file] = args["data_file"]
     elseif isempty(config_file)
         println("Specify accessible data file")
         error("Configuration file not found")
-    else
-        @info "Config file provided: $config_file\n"
-        config = read_config(config_file)
     end
 
-    input_vars = Dict(
-        :out_dir => (String, out_dir),
-        :name => (String, name),
-        :train_ratio => (Float64, train_ratio),
-        :train_window => (Int, train_window),
-        :adap_update => (Float64, adap_update),
-        :split_day => (Int, split_day),
-        :step => (Int, step)
+    type_dict = Dict(
+        "output_path" => String,
+        "name" => String,
+        "train_ratio" => Float64,
+        "train_window" => Int,
+        "adap_update" => Float64,
+        "split_day" => Int,
+        "step" => Int
     )
     # Update Config Dict with Command Line arguments
-    for (key, (cur_type, val)) in input_vars
-        if val != "" && !isnothing(val)
-            if key == :split_day && val == "peak"
-                config[key] = val
-            elseif key == :name && val != "" && length(val) > 4 && val[end-4:end] == ".csv"
-                config[key] = val[1:end-4]
+    for (key, val) in args
+        if val != "" && !isnothing(val) && haskey(type_dict, key)
+            cur_type = type_dict[key]
+            if key == "split_day" && val == "peak"
+                config[Symbol(key)] = val
+            elseif key == "name" && val != "" && length(val) > 4 && val[end-3:end] == ".csv"
+                config[Symbol(key)] = val[1:end-4]
             elseif val isa cur_type
-                config[key] = val
+                config[Symbol(key)] = val
             else
-                config[key] = parse(cur_type, val)
+                config[Symbol(key)] = parse(cur_type, val)
             end
         end
     end
@@ -216,34 +273,10 @@ function load_data_and_config(config_file::String; data_file::String="", out_dir
 
     # Load Data
     config[:target] = haskey(config, :target) ?  config[:target] : "BQ" 
-    df = load_data(config, data_file)
+    df = load_data(config; data_file=config[:data][:train_file])
 
-    # config[:output_path] =out_dir == "" ? config[:output_path] : out_dir
-    # if name != "" && length(name) > 4 && name[end-4:end] == ".csv"
-    #     name = name[1:end-4]
-    #     println("Firstt Name: ", name)
-    # else
-    #     name = name
-    #     println("Second Name: ", name)
-    # end
-    # if name != ""
-    #     config[:name] = name
-    #     println("No name provided")
-    # end
-    # # name = name != "" && length(name) > 4 && name[end-4:end] == ".csv" ? name[1:end-4] : name
-    # config[:name] = name == ""  ? config[:name] : name
-    # config[:train_window] = train_window == "" ? config[:train_window] : parse(Int, train_window)
-    # config[:step] = step == "" ? config[:step] : parse(Int, step)
-    # if adap_update != ""
-    #     config[:adap_update] = parse(Float64, adap_update)
-    # end
-
-    # if split_day == "peak"
-    #     config[:split_day] = split_day
-    # elseif split_day != ""
-    #     config[:split_day] = parse(Int64, split_day)
-    # end
-    config[:split_str] = string(train_ratio)
+    
+    config[:split_str] = string(config[:train_ratio])
     if config[:julia_models] === nothing || length(config[:julia_models]) == 0
         error("No models specified in config")
     end

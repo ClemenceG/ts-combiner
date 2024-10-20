@@ -1,9 +1,7 @@
 import pandas as pd
 import os
-from typing import List
 from datetime import datetime
 from sklearn.model_selection import TimeSeriesSplit
-import math
 import sys
 
 def get_data_splits(df, config):
@@ -70,7 +68,7 @@ def load_data(config, data_file=''):
 
     return df
 
-def load_and_update_config_data(config_file, train_file='', out_dir='', name='', 
+def load_and_update_config_data(config_file, train_file='', output_path='', name='', 
                                 train_ratio='', train_window='', adap_update='', split_day='', step=''):
     
     if not(train_file == None or train_file == ''):
@@ -88,7 +86,7 @@ def load_and_update_config_data(config_file, train_file='', out_dir='', name='',
         config = read_config(config_file)
     
     ## Read Config file
-    input_vars = {'out_dir': (str, out_dir), 
+    input_vars = {'output_path': (str, output_path), 
                     'name': (str, name),
                     'train_ratio': (float, train_ratio),
                     'train_window': (int, train_window),
@@ -107,6 +105,7 @@ def load_and_update_config_data(config_file, train_file='', out_dir='', name='',
                 except: 
                     print('Invalid split_day value. Defaulting to 1')
                     split_day = -1
+                config[key] = split_day
             elif key == 'name' and len(value) >4 and value[-4:] == '.csv':
                 config[key] = value[:-4]
             else:
@@ -116,7 +115,7 @@ def load_and_update_config_data(config_file, train_file='', out_dir='', name='',
     config['target'] = config['target'] if 'target' in config.keys() else 'BQ'
     df = load_data(config, train_file)  # Load data and update config file
 
-    config['split_str'] = str(int(config['train_ratio']))
+    config['split_str'] = str(config['train_ratio']) if config['train_ratio'] < 1 and config['train_ratio'] > 0 else str(int(config['train_ratio']))
     new_folder = config['name']+"_"+config['split_str']+"_"+str(config['train_window'])+"_"+str(config['step'])+"_"+str(config['split_day'])+"/"
     config['final_output'] = os.path.join(config['output_path'], new_folder)
     if config['python_models'] == None or len(config['python_models']) == 0:
@@ -127,7 +126,7 @@ def load_and_update_config_data(config_file, train_file='', out_dir='', name='',
 
     return df, config
 
-def read_raw_data_csv(fn, drop_cols:List[str]=[], target = 'BQ', verbose=True) -> pd.DataFrame:
+def read_raw_data_csv(fn, drop_cols:list, target = 'BQ', verbose=True) -> pd.DataFrame:
     """
     Returns: one dataframe target and input columns
     """

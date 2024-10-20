@@ -179,7 +179,7 @@ def apply_and_summarize_metrics(results_combined, target, models, step, metrics=
 
     return metrics, errors, errors_summary
 
-def apply_metrics_to_df(df, target:pd.DataFrame, model_columns, metrics=metrics):
+def apply_metrics_to_df(df, target:pd.DataFrame, model_columns:list, metrics=metrics):
 
     results = df.copy()
     curr = {}
@@ -302,10 +302,11 @@ def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error'
 
 def custom_coloring_func(series, col, min_val, max_val):    
     # Normalize the series
+    denom = 1 if min_val == max_val else max_val-min_val
     if col == 'Error Durbin-Watson':
-        normalized_vals = (np.abs(2 - series) - min_val) / (max_val - min_val)
+        normalized_vals = (np.abs(2 - series) - min_val) / denom
     else:
-        normalized_vals = (np.abs(series) - min_val) / (max_val - min_val)
+        normalized_vals = (np.abs(series) - min_val) / denom
     # Generate color for each value
     colors = [
         f'background-color: rgb({int(min((255 * (1-val)), 255) - 30)}, {int(min((255 * (1-val)), 255)) - 30}, 255)' 
@@ -389,24 +390,37 @@ def display_summary(summary_df, drop_columns=[], classifying='abs_error_mean', o
 
 
 def get_nb_splits(folder_name):
+    for el in ['/', '\\']:
+        #### Ugly FIXES
+        if len(folder_name.split('_')[-1].split(el)) >1:
+            print('Removing last folder')
+            folder_name = folder_name.split(el)[-2]
+            print(folder_name)
+        
+        if len(folder_name.split('_')[-1].split(el)) > 1:
+            print('Removing last folder')
+            folder_name = folder_name.split(el)[-2]
+            print(folder_name)
     try:
-        if type(folder_name.split('_')[-1]) != int:
-            nb_splits = 1
+        if folder_name.split('_')[-1] == "peak":
+            return 4
         elif int(folder_name.split('_')[-1]) <= 0:
             nb_splits = 1
             
         elif  int(folder_name.split('_')[-1]) == 24: nb_splits = 1
-        else: nb_splits = 24 // int(folder_name.split('_')[-1])
+        else:
+            nb_splits = 24 // int(folder_name.split('_')[-1])
     except ValueError as e:
         if int(folder_name.split('_')[-2]) == 0:
             nb_splits = 1
         elif  int(folder_name.split('_')[-2]) == 24: nb_splits = 1
         else: nb_splits = 24 // int(folder_name.split('_')[-2])
+        
     return nb_splits
 
 
 # Extract Predictions for Notebook Analysis
-def read_all_experiment_predictions(folder_names: list, dir:str, prediction_type='in-sample predictions')-> dict:
+def load_multiple_experiment_predictions(folder_names: list, dir:str, prediction_type='in-sample predictions')-> dict:
     """
         Extract predictions for multiple experiments (different folder for each exp)
 
@@ -425,11 +439,11 @@ def read_all_experiment_predictions(folder_names: list, dir:str, prediction_type
         if not os.path.exists(folder_path):
             print('Folder does not exist', folder_path)
             continue
-        results[folder] = read_experiment_predictions(folder_path)
+        results[folder] = load_experiment_predictions(folder_path)
     return results
         
 
-def read_experiment_predictions(folder_path) -> pd.DataFrame:
+def load_experiment_predictions(folder_path) -> pd.DataFrame:
     """
         Extract predictions for One Experiment 
         - Combining different day splits
@@ -453,7 +467,7 @@ def read_experiment_predictions(folder_path) -> pd.DataFrame:
         base_model = None
     
     for fn in os.listdir(folder_path):
-        if not fn.endswith('.csv'):
+        if not fn.endswith('.csv') or fn[:7] == "errors":
             continue
         fn_split = fn.split('.')[0].split('_')
         split_idx = int(fn_split[0])
@@ -535,50 +549,77 @@ def read_experiment_predictions(folder_path) -> pd.DataFrame:
     return results_combined
 
 
-def read_coefs(folder_path, models):
-    coef_dict = {}
-    col_names = []
 
-    for coef_file in os.listdir(folder_path):
-        if not coef_file.endswith('.csv'): continue
 
-        # folder_path = os.path.join(folder_path, coef_file)
 
-        model = coef_file.split('_')[1:-1]
-        if len(model)==1:
-            model = model[0]
+#### Load Data For Notebooks
+def get_BQ_attributes(input_dir:str, testing=None, store=False, target='BQ', out_dir='analysis', test_file_idx=0):
+    target = 'BQ'
+    folder_names = os.listdir(input_dir)
+
+    base_models = {
+        '20m': ([f'M{i}' for i in range(1, 21)], ['M1','M4']),
+        '3m': (['p', 'ch', 'y'],['p', 'ch', 'y'])
+    }
+
+    print(folder_names)
+
+    if testing == 'adap':
+        if 'analysis' in folder_names:
+            folder_names.remove('analysis')
+        folder_names = [folder_name + '/' + os.listdir(input_dir + folder_name + '/')[0] for folder_name in folder_names if folder_name not in ['4_best', '4_best.html', 'analysis', 'adap.png']]
+
+    outpath = os.path.join(input_dir, out_dir) if out_dir and store else None
+
+    test_file = folder_names[test_file_idx]
+    if testing == 'adap' and out_dir:
+        out_dir += test_file.split('/')[0] + '_' + test_file.split('/')[1]
+    # test_file = folder_names[10]
+
+    step = int(test_file.split('_')[-2])
+
+    print(test_file, '\nstep :', step)
+    base = test_file.split('_')[0].split('/')[1] if testing == 'adap' else test_file.split('_')[0]
+    OG_MODELS = base_models[base][0]
+    best_base = base_models[base][1]
+    return target, folder_names, base, outpath, OG_MODELS, best_base, test_file
+
+def plot_last_day(predictions, target, base_models,out_dir=None):
+    plt.figure(figsize=(20, 10))
+    for model in predictions.columns:
+        if model == target:
+            plt.plot(predictions[target][-24:], label='True', color='black')
+        elif model in base_models:
+            plt.plot(predictions[model][-24:], label=model)
         else:
-            model = '_'.join(model)
-        if model in ['python', 'julia']:
-            continue
+            plt.plot(predictions[model][-24:], label=model, linestyle='--')
+    plt.legend()
+    plt.title('Last day predictions')
+    if out_dir:
+        plt.savefig(f'{out_dir}/last_day_predictions.png')
+    plt.show()
 
-        if model not in coef_dict.keys():
-            coef_dict[model] = []
-            print('Model:', model)  
-        
-        df = pd.read_csv(os.path.join(folder_path,coef_file))
+def vplot_metric(df, metric_name, model_list, path=None):
+    col_names = [col+'_'+metric_name for col in model_list] 
+    col_names = [col for col in col_names if col in df.columns]
+    print(len(col_names))
+    print(df[col_names].shape)
+    ax = plt.subplot(1,1,1)
+    # ax.yaxis.grid(color='gray', linestyle='dashed')
+    ax.violinplot(df[col_names],
+                      showmeans=False,
+                      showmedians=True)
 
-        df.date = pd.to_datetime(df.date)
-
-        df.set_index('date', inplace=True)
-        if "Unnamed: 0" in df.columns:
-            df.rename({"Unnamed: 0": "bias"}, axis=1, inplace=True)
-            print('Renamed Bias')
-        else:
-            try:
-                df.columns = models    
-            except:
-                print('df.columns:', df.columns)
-
-        coef_dict[model].append(df)
-    coef_dict = {k: pd.concat(v, axis=0) for k,v in coef_dict.items()}
-
-    # for i in coef_dict.values(): assert len(i) == nb_splits
-    
-        
-    return coef_dict, col_names
-
-
+    ax.yaxis.grid(True)
+    ax.set_xticks([y + 1 for y in range(len(col_names))])
+    new_col = [convert_model_names(name) for name in col_names]
+    print(new_col)
+    ax.set_xticklabels(new_col, rotation='vertical')
+    ax.set_xlabel('Models')
+    ax.set_ylabel(convert_metric_names(metric_name))
+    if path:
+        plt.savefig(path + f'_{metric_name}.png')
+    return ax
 
 def plot_coefs_vs_time(coef_dict, exp_name, start_idx=0, end_idx=-1, figsize=(25, 30), outpath=None):
 

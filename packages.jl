@@ -1,16 +1,21 @@
 using Pkg
 
 dependencies = [
+    "CSV",
+    "YAML",
+    "ArgParse",
     "DataFrames",
     "Dates",
-    "CSV",
+    "JuMP",
+    "HiGHS",
+    "LinearAlgebra",
+    "Statistics",
     # "Plots",
     # "StatsPlots",
     "GLM",
     "StatsBase",
     "StatsModels",
     # "Distributions",
-    "ArgParse",
 ]
 
 Pkg.add(dependencies)

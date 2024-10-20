@@ -1,8 +1,8 @@
 # include("./data.jl")
 # include("./Utils.jl")
-include("./models.jl")
-include("./data_utils.jl")
-include("./res_utils.jl")
+include("./src_julia/models.jl")
+include("./src_julia/data_utils.jl")
+include("./src_julia/res_utils.jl")
 import Dates: DateTime
 using ArgParse
 using DataFrames
@@ -11,8 +11,17 @@ using .DataUtils
 using .MyModels
 import .CalculateMetrics: apply_and_summarize_metrics
  
+function get_model_attrbs(name::Dict)
+    # println("Getting hyperparameters")
+    run_name = collect(keys(name))[1]
+    model_name = name[run_name][:name]
 
-function get_model_attrbs(name, X, y, config)
+    model_fn = get_model(model_name)
+    return run_name, model_fn, name[run_name][:params]
+
+end
+
+function get_model_attrbs(name::String)
     """
     Get model attributes:
     - Model name
@@ -20,28 +29,12 @@ function get_model_attrbs(name, X, y, config)
     - Run name
     Tune if specified in config
     """
-    if typeof(name) <: String
-        run_name = Symbol(name)
-        model_name = name
-        params = Dict()
-    elseif typeof(name) <: Dict
-        println("Getting hyperparameters")
-        run_name = collect(keys(name))[1]
-        model_name = name[run_name][:name]
-        params = name[run_name][:params]
-    else
-        error("Model name must be a string or dict")
-    end
-
-    println("Running model: $model_name")
-
-    model_fn = get_model(model_name)
-    
-    return run_name, model_fn, params
+    println("runing")
+    return Symbol(name), get_model(name), Dict()
     
 end
 
-function run_models(i, df, config)
+function run_models(i::Int, df::DataFrame, config::Dict{Symbol, Any})
     """
     Run models for each group of data
     - gets model attributes
@@ -53,22 +46,24 @@ function run_models(i, df, config)
 
     df_train_valid = dropmissing(df)
     base_models = filter(c -> c!= "date" && c != config[:target], names(df))
+    # weight_names = push!(weight_names, "intercept")
     n = size(df_train_valid, 1)
     if n==0
         return # No data to train on
     end
-    print(typeof(config[:train_ratio]))
-    print()
+    
+    
     end_train = get(config, :end_train_idx, Int(floor(n * config[:train_ratio])))
     println("Running for $n rows\nEnd train: $end_train")
 
     # Store Base Model Predictions
-    store_base_predictions(df_train_valid, config, i, end_train)
+    base_df = end_train == size(df, 1) ? df : df[end_train+1:end, :]
+    store_df(base_df, config[:final_output], "$(i-1)_Base Model Predictions")
 
     # Prep Data for Training
     X, y = split_target(df_train_valid, config[:target])
 
-    X_pred, y_pred = split_target(df[n+1:end, :], config[:target])
+    X_pred, _ = split_target(df[n+1:end, :], config[:target])
     println("X: ", size(X), " y: ", size(y))
     println("X_pred: ", size(X_pred))    
 
@@ -79,37 +74,40 @@ function run_models(i, df, config)
     last_preds = Dict{Symbol, DataFrame}()
     insample_indices = []
     oosample_indices = []
-    
+    adap_update = get(config, :adap_update, 1.0)
     for name in config[:julia_models]
-        run_name, model_fn, params = get_model_attrbs(name, X, y, config)
+        run_name, model_fn, params = get_model_attrbs(name)
+        
+        println("Running model: $run_name...")
         # println("-----------------Running model: $run_name-----------------")
 
         if get(config, :run, true)
-            adap_update = get(config, :adap_update, 1.0)
-            insample_res[run_name], results[run_name], coefs[run_name], insample_indices, oosample_indices = run_train_test(model_fn, df_train_valid, X, y, params, base_models, config[:step], config[:train_window], end_train, adap_update)
-            println("$run_name model done")
+            
+            insample_res[run_name], results[run_name], coefs[run_name], insample_indices, oosample_indices = run_train_test(model_fn, df_train_valid, X, y, params, config[:target], config[:step], config[:train_window], end_train, adap_update)
             
             last_coefs = collect(coefs[run_name][end, base_models])
             if size(X_pred, 1) != 0
-                println("Predicting values without groundtruth")
-                X_pred = [X_pred ones(size(X_pred, 1))]
-                base_models = filter(c -> c != "date", names(coefs[run_name]) )
+                println("Predicting values without groundtruth...")
+                # base_models = filter(c -> c != "date", names(coefs[run_name]))
                 preds = predict(last_coefs, X_pred)
                 last_preds[run_name] = format_results(preds, df[n+1:end, :date])                
             end
-            print(config[:train_window])
+
             n_insample = min(config[:train_window], end_train)
             X_last_insample = X[max(end-n_insample+1, 1):end, :]
-            println("LAST TWWWWW: ", n_insample, " ", size(X_last_insample))
+            println("Size of Predictions without groundtruth: ", size(X_last_insample))
             last_insample[run_name] = format_results(predict(last_coefs, X_last_insample), df_train_valid[max(1, end-n_insample+1):end, :date])
 
             # last_insample[run_name] = format_results(predict(last_coefs, [X_last_insample ones(size(X_last_insample, 1))]), df_train_valid[max(1, end-tw+1):end, :date])
         end
 
+        println("$run_name model done\n")
+
     end
 
     if get(config, :run, true) 
         out_dict = 
+
             Dict("coefs" => coefs, 
                 "in-sample predictions" => insample_res,
                 "last in-sample" => last_insample)
@@ -127,13 +125,12 @@ end
 
 
 function run_train_test(model_fn::Function, df::DataFrame, 
-    X::Array, y::Vector, params, base_models, step, train_window, end_train, adap_update=1.0)
+    X::Array, y::Vector, params::Dict, target_name::String, step::Int, train_window::Int, end_train::Int, adap_update::Float64=1.0)
     """
     For each step:
     - Training Model Function for one split of data
     - Predict until the next step
     """
-    println("X", names(df))
     n = size(X, 1)
     static = step <= 0 
 
@@ -160,18 +157,18 @@ function run_train_test(model_fn::Function, df::DataFrame,
         if ((n - end_train % step) != 0)
             push!(steps, n)
         end
-        println("Steps: ", length(steps))
-        println("INSAMPLE: ", n_insample, "TRAIN WINDOW: ", train_window, "STEP LEN:", size(steps))
+        # println("Steps: ", length(steps))
+        # println("INSAMPLE: ", n_insample, "TRAIN WINDOW: ", train_window, "STEP LEN:", size(steps))
         
         # Assumption: if step < train_window, then enough to represent the data
         tot_n_insample = n_insample*(length(steps)-2) + min(end_train, n_insample) # Consider that the first iteration is not necessarily a full training window
-        println("Total Insample: ", tot_n_insample)
+        # println("Total Insample: ", tot_n_insample)
 
         insample_results = Vector{Float64}(undef, tot_n_insample)
         insample_dates = Vector{DateTime}(undef, tot_n_insample)
     
     end
-    println("INSAMPLE RESULTS", size(insample_results), size(insample_dates))
+    # println("INSAMPLE RESULTS", size(insample_results), size(insample_dates))
     results = Vector{Float64}(undef,n_oosample)
     coefs = Matrix{Float64}(undef, tot_iters, size(X, 2) + 1)
     coef_dates = Vector{DateTime}(undef, tot_iters)
@@ -232,26 +229,26 @@ function run_train_test(model_fn::Function, df::DataFrame,
         insample_idx = next_idx+1
 
     end
+    
     # println(end_train, n)
     results = format_results(results, df.date[end_train+1:end])
-    println("Results: ", size(results))
+    # println("Results: ", size(results))
     
     insample_results = format_results(insample_results, insample_dates)
-    println("Insample: ", size(insample_results))
+    # println("Insample: ", size(insample_results))
     
-    cols = copy(base_models)
+    # cols = copy(base_models)
+    cols = get_coef_cols(df, target_name)
 
-    push!(cols, "intercept")
-    print(typeof(cols),cols)
     coefs = DataFrame(coefs, cols)
     coefs.date = coef_dates
-    println("Coefs: ", size(coefs))
+    # println("Coefs: ", size(coefs))
     # coefs[:, :date] = coef_dates
     @assert sum([count(ismissing,col) for col in eachcol(coefs)]) == 0
     @assert sum([count(ismissing,col) for col in eachcol(insample_results)]) == 0
     @assert sum([count(ismissing,col) for col in eachcol(results)]) == 0
-    println(length(insample_indices), " ", length(oosample_indices))
-    println(size(insample_results), " ", size(results))
+    # println(length(insample_indices), " ", length(oosample_indices))
+    # println(size(insample_results), " ", size(results))
     @assert length(insample_indices) == size(insample_results, 1)
     @assert length(oosample_indices) == size(results, 1)
 
@@ -259,11 +256,11 @@ function run_train_test(model_fn::Function, df::DataFrame,
     return insample_results, results, coefs, insample_indices, oosample_indices
 end
 
-function format_results(results, dates)
+function format_results(results::Vector{Float64}, dates::Vector{DateTime})
     return DataFrame(date=dates, prediction=results)
 end
 
-function tune_model(model_name, params, X, y)
+function tune_model(model_name::String, params::Dict, X::Array, y::Vector)
     """
     Tuning function, not implemented for Julia
     """
@@ -278,24 +275,20 @@ Store Infomation:
 - Store coefficients and combination predictions
 - Store errors
 """
-function store_base_predictions(df, config, i, end_train_idx::Int)
-    if end_train_idx == size(df, 1)
-        end_train_idx = 0
-    end
-    path =  config[:final_output]
-    mkpath(path)
-    # res_df = DataFrame(df)
-    
-    write(joinpath(path, "$(i-1) Base Model Predictions.csv"), df[end_train_idx+1:end, :])
-    println("------------------------------\nResults stored for: base model")
-    # println(first(res_df, 5))
-    println("Base results saved to $(path)/$(i-1) Base Model Predictions.csv")
+function store_df(df::DataFrame, dir_path::String, file_name::String)
+    mkpath(dir_path)
+    write(joinpath(dir_path, "$(file_name).csv"), df)
+    println("Dataframe saved to $(dir_path)$(file_name).csv")
+end
+
+function get_coef_cols(df::DataFrame, target_name::String)
+    cols = filter(c -> c != target_name && c != "date", names(df))
+    push!(cols, "intercept")
+    return cols
 end
 
 function store_coefs_results(storing::Dict{String, Dict{Symbol, DataFrame}}, df::DataFrame, path::String, insample_indices::Vector, oosample_indices::Vector; target_name::String="BQ", additional_path_str::String="")
-
-    cols = filter(c -> c != target_name && c != "date", names(df))
-    push!(cols, "intercept")
+    cols = get_coef_cols(df, target_name)
 
     target = df[:, target_name]
     if haskey(storing, "out-of-sample predictions")
@@ -320,10 +313,10 @@ function store_coefs_results(storing::Dict{String, Dict{Symbol, DataFrame}}, df:
 
     errors = Dict{String, Vector}()
     errors_summary = Dict{String, Vector}()
-    print(keys(to_store["coefs"]))
+    println("Storing", keys(to_store["coefs"]), "...")
     for model_name in keys(storing["coefs"])
         for (name, (folder_path, val_dict)) in to_store
-            println("Storing: ", name, " for model: ", model_name)
+            # println("Storing: ", name, " for model: ", model_name)
             if !haskey(val_dict, model_name)
                 println("Skipping: ", model_name)
                 continue
@@ -347,14 +340,16 @@ function store_coefs_results(storing::Dict{String, Dict{Symbol, DataFrame}}, df:
 
         end
     end
-
+    
+    println("Predictions stored to $(path)")
     for (name, errors_combined) in errors
         errors_summaries_list = errors_summary[name]
         # println("Errors: ", errors_summaries_list)
         curr_err_summ = vcat(errors_summaries_list...)
         # curr_err = vcat(errors_combined...)
         
-        println("Errors: ", first(curr_err_summ,5))
+        println("Errors for $(name): ")
+        println(curr_err_summ[!, [:Model, :abs_error_max, :ap_error_mean, :ap_error_std]])
         errors_path = joinpath(joinpath(path, name), "$(additional_path_str)_errors.csv")
         println("Errors path: ", errors_path)
         if !isfile(errors_path)
@@ -390,6 +385,8 @@ function main()
     #     "split_day" => ("s", "Day to split the data"),
     #     "step" => ("t", "Step size for training")
     # )
+    @info "Starting Julia Run..."
+
     @add_arg_table parser begin
         "config_file"
             help = "config file"
@@ -403,7 +400,7 @@ function main()
             help = "Ratio of data to train on"
             arg_type = String
             default = ""
-        "--out_dir", "-o"
+        "--output_path", "-o"
             help = "Output directory"
             arg_type = String
             default = ""
@@ -430,31 +427,41 @@ function main()
     end
 
     ARGS = parse_args(parser)
-    # parsed_args = parse_commandline()
-    println("Parsed args:")
-    for (arg,val) in ARGS
-        println("  $arg  =>  $val")
-    end
-    # config_file, data_file, train_ratio = ARGS["config_file"], ARGS["data_file"], ARGS["train_ratio"]
-    # @info "config file: $config_file, data file: $data_file, train ratio: $train_ratio"
-    # config_file, data_file, train_ratio, out_dir, name, train_window = ARGS[1], ARGS[2], ARGS[3], ARGS[4], ARGS[5], ARGS[6]
-    # adap_update, split_day, step = ARGS[7], ARGS[8], ARGS[9]
-    # config_file = pop!(ARGS, "config_file")
+
+    # println(ARGS)
     config_file = ARGS["config_file"]
     @info "Config File: $config_file"
+    config = load_config(config_file)
+    # update_config(config; ARGS)
 
-    df, config = load_data_and_config(config_file; data_file=ARGS["data_file"], train_ratio=ARGS["train_ratio"],
-        out_dir=ARGS["out_dir"], name=ARGS["name"], train_window=ARGS["train_window"], adap_update=ARGS["adap_update"],
-        split_day=ARGS["split_day"], step=ARGS["step"])
+    # df = get_data(config; ARGS["data_file"])
+    println("-------------------------------Processing Data....-----------------------------")
+
+    df, config = load_data_and_update_config(config; args=ARGS)
 
     # df, config = load_data_and_config(config_file, data_file, out_dir, name, train_ratio, train_window, adap_update, split_day, step)
 
-    println("-------------------------------Configurations-----------------------------")
-    println(config)
-    out_fp = config[:final_output]
+    # out_fp = config[:final_output]
 
-    println("-------------------------------Output directory: $out_fp-----------------------------")
+    # println("-------------------------------Output directory: $out_fp-----------------------------")
     dfs = get_data_splits(df, config)
+    println("-------------------------------Running Models....-----------------------------")
+
+    println("-------------------------------Configurations-----------------------------")
+    for (k, v) in config
+        if k == :julia_models
+            println("Models: ")
+            for model in v
+                println(model)
+            end
+            continue
+        elseif k == :python_models
+            continue
+        end
+        println("$k: $v")
+    end
+    println("--------------------------------------------------------------------------------")
+
     for (i, df) in enumerate(dfs)
         run_models(i, df, config)
     end
