@@ -1,8 +1,9 @@
 # from multiple_experiments import Combined_Experiment
 # from experiment import Experiment
-from src_python.data_utils import split_target, load_and_update_config_data, get_data_splits, read_config
-from src_python.res_utils import apply_and_summarize_metrics, display_summary
-from src_python.models.utils import get_model, get_tuning_params
+from src_python.run_processing import ConfigParser, TimeSeriesDataProcessing#split_target, load_and_update_config_data, get_data_splits, read_config
+# from src_python.run_processing import TimeSeriesDataProcessing
+from src_python.res_utils import Visualizations#apply_and_summarize_metrics, display_summary
+from src_python.models.utils import get_model, get_tuning_params, get_model_attrbs
 import pandas as pd
 import numpy as np
 import sys
@@ -12,42 +13,42 @@ import argparse
 import os
 from sklearn.model_selection import GridSearchCV
 
-def get_model_attrbs(name, X, y, config):
-    """
-    Get model attributes:
-    - Model name
-    - Model parameters
-    - Run name
-    Tune if specified in config
-    """
-    if type(name) == str:
-        model_name = name
-        params = {}
-        run_name = name
-    elif type(name) == dict:
-        run_name = list(name.keys())[0]
-        if 'name' not in name[run_name]:
-            raise ValueError('Model dictionary must have keys "name" and "params"')
-            exit(1)
+
+
+# def get_model_attrbs(name, X, y, config):
+#     """
+#     Get model attributes:
+#     - Model name
+#     - Model parameters
+#     - Run name
+#     Tune if specified in config
+#     """
+#     if type(name) == str:
+#         model_name = name
+#         params = {}
+#         run_name = name
+#     elif type(name) == dict:
+#         run_name = list(name.keys())[0]
+#         if 'name' not in name[run_name]:
+#             raise ValueError('Model dictionary must have keys "name" and "params"')
+#             exit(1)
         
-        model_name = name[run_name]['name']
-        if 'params' in name[run_name]:
-            params = name[run_name]['params']
-        else:
-            params = {}
-    else:
-        raise ValueError('Model name must be a string or a dictionary')
-        exit(1)
+#         model_name = name[run_name]['name']
+#         if 'params' in name[run_name]:
+#             params = name[run_name]['params']
+#         else:
+#             params = {}
+#     else:
+#         raise ValueError('Model name must be a string or a dictionary')
+#         exit(1)
 
-    if config.get('tune', False):
-        # print(f'Tuning model {model_name}...')
-        params, surfix = tune_model(model_name, params, X, y, config)
-        run_name += surfix
+#     if config.get('tune', False):
+#         # print(f'Tuning model {model_name}...')
+#         params, surfix = tune_model(model_name, params, X, y, config)
+#         run_name += surfix
 
-    model_class = get_model(model_name)
-    return run_name, model_class, params
-
-
+#     model_class = get_model(model_name)
+#     return run_name, model_class, params
 
 
 def run_models(i, df, config):
@@ -71,8 +72,8 @@ def run_models(i, df, config):
     print(f'Running for {n} rows\nEnd Train: {end_train}')
 
     ### Data Prep for Training
-    X, y = split_target(df_train_valid, target=config['target'])  
-    X_pred, y_pred = split_target(df.iloc[n:, :], target=config['target'])
+    X, y = TimeSeriesDataProcessing.split_target(df_train_valid, target=config['target'])  
+    X_pred, y_pred = TimeSeriesDataProcessing.split_target(df.iloc[n:, :], target=config['target'])
 
     print(f'X shape: {X.shape}, y shape: {y.shape}')
     print(f'Prediction X shape: {X_pred.shape}')    
@@ -84,7 +85,13 @@ def run_models(i, df, config):
 
     # Run MODELS
     for model_info in config['python_models']:
-        run_name, model_class, params = get_model_attrbs(model_info, X, y, config)
+        run_name,model_class, params = get_model_attrbs(model_info)
+
+        if config.get('tune', False):
+            print(f'Tuning model {run_name}...')
+            params, cv_results, surfix = tune_model(run_name, params, X, y)
+            store_tuning_results(params, cv_results, run_name, config)
+            run_name += surfix
         print(f'Running model {run_name}...')
         
         model = model_class(**params)
@@ -268,7 +275,7 @@ def run_train_test(model, X, y, step, train_window, end_train, adap_update=1.0) 
 
 
 
-def tune_model(model_name, params, X, y, config) -> dict:
+def tune_model(model_name, params, X, y) -> dict:
     """
     Tuning Function:
     - Retruns best parameters for model
@@ -292,9 +299,9 @@ def tune_model(model_name, params, X, y, config) -> dict:
     grid_search = GridSearchCV(model_class(), params, cv=5, scoring='neg_mean_squared_error')
     grid_search.fit(X, y)
     print(f"Best parameters for {model_class}: {grid_search.best_params_}")
-    store_tuning_results(grid_search, model_name, config)
+    # store_tuning_results(grid_search, model_name, config)
 
-    return grid_search.best_params_, '_tuned'
+    return grid_search.best_params_, grid_search.cv_results_, '_tuned'
 
 
 '''
@@ -320,7 +327,7 @@ def store_base_predictions(df, dir_path, additional_str):
     print('-'*50, '\n', 'Results stored for: base model')
     print(f'Base results saved to {dir_path}/{additional_str}_Base Model Predictions.csv')
     base_models = df.drop(config['target'], axis=1)
-    _, _, base_errors_sum = apply_and_summarize_metrics(base_models, df[config['target']], base_models.columns, 0)
+    _, _, base_errors_sum = Visualizations.apply_and_summarize_metrics(base_models, df[config['target']], base_models.columns, 0)
     return base_errors_sum
 
 def store_coefs_results(storing, df, path, target_name='BQ', additional_path_str=''):
@@ -373,7 +380,7 @@ def store_coefs_results(storing, df, path, target_name='BQ', additional_path_str
                 curr_df.columns = [k]
                 base_to_store[name] = df.loc[curr_df.index, :]
 
-                _, curr_errors, errors_summary = apply_and_summarize_metrics(curr_df, target, [k], 0)
+                _, curr_errors, errors_summary = Visualizations.apply_and_summarize_metrics(curr_df, target, [k], 0)
                 errors[name].append(errors)
                 # print(target.shape, res_df.shape)
                 errors_summaries[name].append(errors_summary)
@@ -386,7 +393,7 @@ def store_coefs_results(storing, df, path, target_name='BQ', additional_path_str
 
         errors_sum_df = pd.concat(errors_summaries[k], axis=0)
         res_index = list(storing[k].values())[0].index
-        _, base_errors, base_errors_sum = apply_and_summarize_metrics(df[cols].loc[res_index, :], df[target_name].loc[res_index], cols, 0) 
+        _, base_errors, base_errors_sum = Visualizations.apply_and_summarize_metrics(df[cols].loc[res_index, :], df[target_name].loc[res_index], cols, 0) 
 
         export_html(errors_sum_df, base_errors_sum, os.path.join(path, k), i)
 
@@ -416,9 +423,9 @@ def export_html(errors_sum_df, base_errors_sum_df, errors_path, i):
         errors_sum_df.to_csv(fin_path)
         print(f'Errors saved to {fin_path}')
     # print(errors_sum_df)
-    display_summary(errors_sum_df, drop_columns=['quantile'], outpath=f'{errors_path}')
+    Visualizations.display_summary(errors_sum_df, drop_columns=['quantile'], outpath=f'{errors_path}')
     
-def store_tuning_results(grid_search, model_name, config):
+def store_tuning_results(best_params, cv_results, model_name, config):
     new_folder = config['name']+"_"+config['split_str']+"_"+str(config['train_window'])+"_"+str(config['step'])+"_"+str(config['split_day'])+"/"
     
     path = os.path.join(config['output_path'], new_folder)
@@ -433,10 +440,10 @@ def store_tuning_results(grid_search, model_name, config):
     
     best_params_path = os.path.join(path, f"{model_name}_best_params.json")
     with open(best_params_path, 'w') as f:
-        f.write(str(grid_search.best_params_))
+        f.write(str(best_params))
     print(f"Best parameters for {model_name} saved to {best_params_path}")
 
-    results_df = pd.DataFrame(grid_search.cv_results_)
+    results_df = pd.DataFrame(cv_results)
     results_path = os.path.join(path, f"{model_name}_gridsearch_results.csv")
     results_df.to_csv(results_path, index=False)
     print(f"Grid search results for {model_name} saved to {results_path}")
@@ -484,13 +491,13 @@ if __name__ == '__main__':
         sys.exit(1)
     print("-------------------------------Processing Data....-----------------------------")
 
-    df, config = load_and_update_config_data(**vars(args))
+    df, config = ConfigParser.load_and_update_config_data(**vars(args))
 
     #### Get config parameters
 
 
 
-    dfs = get_data_splits(df, config)
+    dfs = TimeSeriesDataProcessing.get_data_splits(df, config)
 
     print("-------------------------------Running Models....-----------------------------")
     print(f'------------------------------- Configurations ----------------------------------')

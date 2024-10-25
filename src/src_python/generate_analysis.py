@@ -1,5 +1,5 @@
-from data_utils import read_raw_data_csv, split_train_test
-from res_utils import apply_and_summarize_metrics, display_summary, read_all_experiment_predictions, read_experiment_predictions
+from src_python.run_processing import read_raw_data_csv, split_train_test
+from res_utils import apply_and_summarize_metrics, display_summary, load_experiment_predictions
 import sys
 import numpy as np
 import pandas as pd
@@ -27,7 +27,7 @@ def plot_correlation_matrix(corr_matrix, title=None, path=None):
     st = time.process_time()
     corr_plot  = sns.heatmap(corr_matrix, mask=mask, annot=True, cmap='Reds', fmt='.3f', 
                 linewidths=0.5, vmin=0, vmax=1).figure
-    print(f"Time taken to generate correlation plot: {time.process_time()-st}")
+    # print(f"Time taken to generate correlation plot: {time.process_time()-st}")
     if title is not None:
         corr_plot.suptitle(title)
     else: 
@@ -40,10 +40,17 @@ def plot_correlation_matrix(corr_matrix, title=None, path=None):
 def generate_pairplot(df, path=None, pdf=None, target='BQ'):
     # st = time.process_time()
     # print(f"Time: {st}")
-    pp = sns.pairplot(df.sample(1000), hue=target, palette='coolwarm', height=2.5).fig
+    if df.shape[0] > 1000: 
+
+        pp = sns.pairplot(df.sample(1000), hue=target, palette='coolwarm', height=2.5).fig
+        pp.suptitle(f'Pairplot of Data with {target} as hue (1000 samples)')
+
+    else:
+        pp = sns.pairplot(df, hue=target, palette='coolwarm', height=2.5).fig
+        pp.suptitle(f'Pairplot of Data with {target} as hue')
+
     # et = time.process_time()
     # print(f"Time taken to generate pairplot: {et-st}")
-    pp.suptitle(f'Pairplot of Data with {target} as hue (1000 samples)')
     plt.close()
     return pp
 
@@ -51,10 +58,14 @@ import time
 def generate_pairplot_error(df, path=None, pdf=None):
     # st = time.process_time()
     # print(f"Time: {st}")
-    pp = sns.pairplot(df.sample(1000), height=2.5).fig
+    if df.shape[0] > 1000:
+        pp = sns.pairplot(df.sample(1000), height=2.5).fig
+        pp.suptitle('Pairplot of Errors (1000 samples)')
+    else:
+        pp = sns.pairplot(df, height=2.5).fig
+        pp.suptitle('Pairplot of Errors')
     # et = time.process_time()
     # print(f"Time taken to generate pairplot error: {et-st}")
-    pp.suptitle('Pairplot of Errors (1000 samples)')
     
     plt.close()
     return pp
@@ -263,10 +274,10 @@ if __name__ == "__main__":
         
     if csv_file.split('.')[-1] != 'csv' and os.path.isdir(csv_file):
         print(f"Reading data from folder {csv_file}")
-        df = read_experiment_predictions(csv_file)
+        df = load_experiment_predictions(csv_file)
     elif csv_file.split('.')[-1] == 'csv':
         print(f"Reading data from csv {csv_file}")
-        df = read_raw_data_csv(csv_file)
+        df = read_raw_data_csv(csv_file, drop_cols=[])
     else:
         raise ValueError(f"Invalid file type {csv_file}")
     

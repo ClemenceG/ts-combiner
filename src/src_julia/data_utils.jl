@@ -240,7 +240,7 @@ function load_data_and_update_config(config::Dict{Symbol, Any}; args::Dict{Strin
         # @info "Config file provided: $config_file\n"
         # config = read_config(config_file)  
         config[:data][:train_file] = args["data_file"]
-    elseif isempty(config_file)
+    elseif isempty(config)
         println("Specify accessible data file")
         error("Configuration file not found")
     end

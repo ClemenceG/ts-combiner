@@ -125,7 +125,7 @@ end
 
 
 function run_train_test(model_fn::Function, df::DataFrame, 
-    X::Array, y::Vector, params::Dict, target_name::String, step::Int, train_window::Int, end_train::Int, adap_update::Float64=1.0)
+    X::Array, y::Vector, params::Dict, target_name::String, step::Int, train_window::Int, end_train::Int, adap_update=1.0)
     """
     For each step:
     - Training Model Function for one split of data

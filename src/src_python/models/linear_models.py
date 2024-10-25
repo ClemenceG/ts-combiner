@@ -123,7 +123,27 @@ class MVLUENoCorrelation:
 ##### REGRESSION METHODS #####<
 
 ## Ridge Normal Equation ##
-from sklearn.preprocessing import RobustScaler
+class RobustScaler():
+    def __init__(self):
+        self.med = None
+        self.IQR = None
+    
+    def fit(self, X):
+        Q_1 = np.percentile(X, 25, axis=0)
+        Q_3 = np.percentile(X, 75, axis=0)
+        self.IQR = Q_3 - Q_1
+        self.med = np.median(X, axis=0)
+        return self
+    
+    def transform(self, X):
+        return np.nan_to_num((X - self.med) / self.IQR)
+    
+    def inverse_transform(self, X):
+        return X * self.IQR + self.med
+    
+    def fit_transform(self, X):
+        self.fit(X)
+        return self.transform(X)
 
 class RidgeNormalEquation(BaseEstimator):
     def __init__(self, lambda_=0.0, fit_intercept=True, scale=True):
@@ -138,11 +158,13 @@ class RidgeNormalEquation(BaseEstimator):
         _, M = X.shape
 
         # if self.lambda_ != 0.0:
-        if self.scale == True:
+        if self.scale:
             self.scaler = RobustScaler().fit(X)
             X = self.scaler.transform(X)
+            # self.y_scaler = RobustScaler().fit(y)
+            # y = self.y_scaler.transform(y)
 
-        reg= np.identity(M)
+        reg = np.identity(M)
         if not(self.fit_intercept): 
             X = np.column_stack((X, np.ones(X.shape[0])))
             reg= np.identity(M+1)
@@ -157,17 +179,18 @@ class RidgeNormalEquation(BaseEstimator):
         except:
             print('Singular matrix')
             cov_inv = np.linalg.pinv(cov)
-        # cov_inv = np.linalg.pinv(cov)
+
         self.coef_ = np.dot(cov_inv, np.dot(X.T, y))
+        if self.scale:
+            print(self.scaler.med, ' ', self.scaler.IQR, ' ', (self.scaler.med / self.scaler.IQR))
+            self.coef_[-1] = self.coef_[-1] - (self.scaler.med / self.scaler.IQR)  @ self.coef_[:-1]
+            print(self.scaler.IQR)
+            self.coef_[:-1] = self.coef_[:-1] / self.scaler.IQR
+            self.coef_[:-1] = np.nan_to_num(self.coef_[:-1])
 
         return self.coef_
 
     def predict(self, X):
-            # if self.lambda_ != 0.0: 
-                # scale = np.sqrt(np.power((X - self.mean_), 2) / X.shape[0])
-                # X = X / scale
-            # X = (X - self.mean_) / self.std_
-            if self.scale == True: X = self.scaler.transform(X)
             if not(self.fit_intercept):
                 X = np.column_stack((X, np.ones(X.shape[0])))
             return np.dot(np.array(X),self.coef_)
