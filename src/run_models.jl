@@ -64,8 +64,8 @@ function run_models(i::Int, df::DataFrame, config::Dict{Symbol, Any})
     X, y = split_target(df_train_valid, config[:target])
 
     X_pred, _ = split_target(df[n+1:end, :], config[:target])
-    println("X: ", size(X), " y: ", size(y))
-    println("X_pred: ", size(X_pred))    
+    println("X with realization: ", size(X), " y: ", size(y))
+    println("X without realizations: ", size(X_pred))    
 
     coefs = Dict{Symbol, DataFrame}()
     insample_res = Dict{Symbol, DataFrame}()
@@ -95,8 +95,10 @@ function run_models(i::Int, df::DataFrame, config::Dict{Symbol, Any})
 
             n_insample = min(config[:train_window], end_train)
             X_last_insample = X[max(end-n_insample+1, 1):end, :]
-            println("Size of Predictions without groundtruth: ", size(X_last_insample))
-            last_insample[run_name] = format_results(predict(last_coefs, X_last_insample), df_train_valid[max(1, end-n_insample+1):end, :date])
+            if size(X_last_insample, 1) != 0
+                println("Size of Predictions without groundtruth: ", size(X_last_insample))
+                last_insample[run_name] = format_results(predict(last_coefs, X_last_insample), df_train_valid[max(1, end-n_insample+1):end, :date])
+            end
 
             # last_insample[run_name] = format_results(predict(last_coefs, [X_last_insample ones(size(X_last_insample, 1))]), df_train_valid[max(1, end-tw+1):end, :date])
         end
@@ -109,13 +111,15 @@ function run_models(i::Int, df::DataFrame, config::Dict{Symbol, Any})
         out_dict = 
 
             Dict("coefs" => coefs, 
-                "in-sample predictions" => insample_res,
-                "last in-sample" => last_insample)
+                "in-sample predictions" => insample_res)
         if !(n == end_train)
             out_dict["out-of-sample predictions"] = results
         end
         if size(X_pred, 1) != 0
             out_dict["last predictions"] = last_preds
+        end
+        if isempty(last_insample)
+            out_dict["last insample"] = last_insample
         end
 
         store_coefs_results(out_dict,
@@ -313,7 +317,7 @@ function store_coefs_results(storing::Dict{String, Dict{Symbol, DataFrame}}, df:
 
     errors = Dict{String, Vector}()
     errors_summary = Dict{String, Vector}()
-    println("Storing", keys(to_store["coefs"]), "...")
+    println("Storing coefs...")
     for model_name in keys(storing["coefs"])
         for (name, (folder_path, val_dict)) in to_store
             # println("Storing: ", name, " for model: ", model_name)
@@ -324,7 +328,7 @@ function store_coefs_results(storing::Dict{String, Dict{Symbol, DataFrame}}, df:
             curr_res = val_dict[model_name]
             write(joinpath(folder_path, "$(additional_path_str)_$(model_name).csv"), curr_res)
 
-            if name == "out-of-sample predictions" || name == "in-sample predictions"
+            if name == "out-of-sample predictions" || name == "in-sample predictions" || name == "last insample"
                 if !haskey(errors, name)
                     errors[name] = []
                     errors_summary[name] = []

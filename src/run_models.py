@@ -1,8 +1,9 @@
 # from multiple_experiments import Combined_Experiment
 # from experiment import Experiment
-from src_python.run_processing import ConfigParser, TimeSeriesDataProcessing#split_target, load_and_update_config_data, get_data_splits, read_config
-# from src_python.run_processing import TimeSeriesDataProcessing
-from src_python.res_utils import Visualizations#apply_and_summarize_metrics, display_summary
+from src_python.run_parser import  load_and_update_config_data
+from src_python.timeseriesprocessing import split_target, get_data_splits
+from src_python.visualizations import display_summary
+from src_python.metrics import apply_and_summarize_metrics
 from src_python.models.utils import get_model, get_tuning_params, get_model_attrbs
 import pandas as pd
 import numpy as np
@@ -72,8 +73,8 @@ def run_models(i, df, config):
     print(f'Running for {n} rows\nEnd Train: {end_train}')
 
     ### Data Prep for Training
-    X, y = TimeSeriesDataProcessing.split_target(df_train_valid, target=config['target'])  
-    X_pred, y_pred = TimeSeriesDataProcessing.split_target(df.iloc[n:, :], target=config['target'])
+    X, y = split_target(df_train_valid, target=config['target'])  
+    X_pred, y_pred = split_target(df.iloc[n:, :], target=config['target'])
 
     print(f'X shape: {X.shape}, y shape: {y.shape}')
     print(f'Prediction X shape: {X_pred.shape}')    
@@ -105,7 +106,9 @@ def run_models(i, df, config):
                 last_pred[run_name] = format_results(model.predict(X_pred), X_pred.index)
             in_tw = min(end_train, config['train_window'])
             # print(" TW: ", in_tw, X.iloc[-min(n, in_tw):,:].shape)
-            last_insample[run_name] = format_results(model.predict(X.iloc[-min(n, in_tw):,:]), X.index[-min(n,in_tw):])
+            X_insample = X.iloc[-min(n, in_tw):,:]
+            if X_insample.shape[0] > 0:
+                last_insample[run_name] = format_results(model.predict(X.iloc[-min(n, in_tw):,:]), X.index[-min(n,in_tw):])
 
             print(f'{coefs[run_name].iloc[0, :]}, {results[run_name].shape}')
             
@@ -114,12 +117,13 @@ def run_models(i, df, config):
         out_dict = {
             "coefs": coefs,
             "in-sample predictions": fit_results,
-            "last in-sample": last_insample,
         }
         if n != end_train:
             out_dict["out-of-sample predictions"] = results
         if X_pred.shape[0] > 0:
             out_dict["last predictions"] = last_pred
+        if X_insample.shape[0] > 0:
+            out_dict["last insample"] = last_insample
         
         errors_sum_df = store_coefs_results(out_dict, 
                                                 df, config["final_output"], target_name=config['target'], additional_path_str=str(i))
@@ -320,14 +324,17 @@ def store_base_predictions(df, dir_path, additional_str):
     # res_path = os.path.join(path, 'in-sample predictions')
 
     # if not os.path.exists(path): os.makedirs(path)
-    print('-'*50, '\n', '-'*50, '\n', f'Storing base model results for {additional_str}...')
+    print('-'*50)
+    print('-'*50)
+    print(f'Storing base model results for {additional_str}...')
     
     df.reset_index().to_csv(os.path.join(dir_path, f"{additional_str}_Base Model Predictions.csv"), index=False)
     print(df.head())
-    print('-'*50, '\n', 'Results stored for: base model')
+    print('-'*50)
+    print('Results stored for: base model')
     print(f'Base results saved to {dir_path}/{additional_str}_Base Model Predictions.csv')
     base_models = df.drop(config['target'], axis=1)
-    _, _, base_errors_sum = Visualizations.apply_and_summarize_metrics(base_models, df[config['target']], base_models.columns, 0)
+    _, _, base_errors_sum = apply_and_summarize_metrics(base_models, df[config['target']], base_models.columns, 0)
     return base_errors_sum
 
 def store_coefs_results(storing, df, path, target_name='BQ', additional_path_str=''):
@@ -370,19 +377,18 @@ def store_coefs_results(storing, df, path, target_name='BQ', additional_path_str
             curr_df = val_dict[k]
             curr_df.to_csv(f'{folder_path}/{additional_path_str}_{k}.csv')
 
-            if name =='out-of-sample predictions' or name == 'in-sample predictions':
+            if name =='out-of-sample predictions' or name == 'in-sample predictions' or name == 'last insample':
                 if name not in errors.keys(): 
                     errors[name] = []
                     errors_summaries[name] = []
                 target = df[target_name].loc[curr_df.index]
 
-
+                assert target.shape[0] == curr_df.shape[0]
                 curr_df.columns = [k]
                 base_to_store[name] = df.loc[curr_df.index, :]
 
-                _, curr_errors, errors_summary = Visualizations.apply_and_summarize_metrics(curr_df, target, [k], 0)
+                _, curr_errors, errors_summary = apply_and_summarize_metrics(curr_df, target, [k], 0)
                 errors[name].append(errors)
-                # print(target.shape, res_df.shape)
                 errors_summaries[name].append(errors_summary)
     print('Predictions stored to ', path)
     cols.remove('intercept')
@@ -393,7 +399,7 @@ def store_coefs_results(storing, df, path, target_name='BQ', additional_path_str
 
         errors_sum_df = pd.concat(errors_summaries[k], axis=0)
         res_index = list(storing[k].values())[0].index
-        _, base_errors, base_errors_sum = Visualizations.apply_and_summarize_metrics(df[cols].loc[res_index, :], df[target_name].loc[res_index], cols, 0) 
+        _, base_errors, base_errors_sum = apply_and_summarize_metrics(df[cols].loc[res_index, :], df[target_name].loc[res_index], cols, 0) 
 
         export_html(errors_sum_df, base_errors_sum, os.path.join(path, k), i)
 
@@ -411,7 +417,7 @@ def export_html(errors_sum_df, base_errors_sum_df, errors_path, i):
 
     errors_sum_df = pd.concat([base_errors_sum_df, errors_sum_df], axis=0)
 
-    print(errors_sum_df[["abs_error_max", "ap_error_mean", "ap_error_std"]])
+    print(errors_sum_df[["abs_error_max", "ap_error_mean"]])
     if os.path.isfile(fin_path):
         past_errors_df = pd.read_csv(fin_path)
         
@@ -423,7 +429,7 @@ def export_html(errors_sum_df, base_errors_sum_df, errors_path, i):
         errors_sum_df.to_csv(fin_path)
         print(f'Errors saved to {fin_path}')
     # print(errors_sum_df)
-    Visualizations.display_summary(errors_sum_df, drop_columns=['quantile'], outpath=f'{errors_path}')
+    display_summary(errors_sum_df, drop_columns=['quantile'], outpath=f'{errors_path}')
     
 def store_tuning_results(best_params, cv_results, model_name, config):
     new_folder = config['name']+"_"+config['split_str']+"_"+str(config['train_window'])+"_"+str(config['step'])+"_"+str(config['split_day'])+"/"
@@ -491,13 +497,13 @@ if __name__ == '__main__':
         sys.exit(1)
     print("-------------------------------Processing Data....-----------------------------")
 
-    df, config = ConfigParser.load_and_update_config_data(**vars(args))
+    df, config = load_and_update_config_data(**vars(args))
 
     #### Get config parameters
 
 
 
-    dfs = TimeSeriesDataProcessing.get_data_splits(df, config)
+    dfs = get_data_splits(df, config)
 
     print("-------------------------------Running Models....-----------------------------")
     print(f'------------------------------- Configurations ----------------------------------')

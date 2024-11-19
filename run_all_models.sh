@@ -75,7 +75,7 @@ else
     echo "Training script not found at: $JULIA_TRAINING_SCRIPT"
     exit 1
 fi
-# julia "$JULIA_TRAINING_SCRIPT" "$CONFIG_FILE" -f "$DATA_FILE" -r "$TRAIN_RATIO" -o "$OUTPUT_DIR" -n "$NAME" -w "$TRAIN_WINDOW" -a "$ADAP_UPDATE" -t "$SPLIT_DAYS" -s "$STEP"
+julia "$JULIA_TRAINING_SCRIPT" "$CONFIG_FILE" -f "$DATA_FILE" -r "$TRAIN_RATIO" -o "$OUTPUT_DIR" -n "$NAME" -w "$TRAIN_WINDOW" -a "$ADAP_UPDATE" -t "$SPLIT_DAYS" -s "$STEP"
 
 
 # Path to training.py script

@@ -1,5 +1,7 @@
-from src_python.run_processing import read_raw_data_csv, split_train_test
-from res_utils import apply_and_summarize_metrics, display_summary, load_experiment_predictions
+from src_python.prediction_parsing import _from_raw_csv, for_one_experiment
+from src_python.timeseriesprocessing import split_train_test
+from src_python.visualizations import display_summary
+from src_python.metrics import apply_and_summarize_metrics
 import sys
 import numpy as np
 import pandas as pd
@@ -274,10 +276,10 @@ if __name__ == "__main__":
         
     if csv_file.split('.')[-1] != 'csv' and os.path.isdir(csv_file):
         print(f"Reading data from folder {csv_file}")
-        df = load_experiment_predictions(csv_file)
+        df = for_one_experiment(csv_file)
     elif csv_file.split('.')[-1] == 'csv':
         print(f"Reading data from csv {csv_file}")
-        df = read_raw_data_csv(csv_file, drop_cols=[])
+        df = _from_raw_csv(csv_file, drop_cols=[])
     else:
         raise ValueError(f"Invalid file type {csv_file}")
     

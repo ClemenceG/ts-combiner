@@ -2,21 +2,22 @@
 
 ## Repo Content
 - `run_all_models.sh` : Shell script to run both julia and python code with specified configuration files and parameters
-<!-- - `run_all_exps.sh` : Bash file for running other bash scripts -->
+- `run_all_exps.sh` : Bash file with template command line calls
 <!-- - `generate_combination_analysis.sh` : Generates PDF and HTML files with analysis of predictions from CSV Files -->
 - `generate_analysis.sh` : Generate plots and html for input files <!-- CORRECT -->
+- `generate_combination_analysis.sh`: Generate plots and html for input files 
 - `/config_files`: contains template yaml file
 - `/data`: contains input csv files
 - `/results`: Example Outputs (coded as `/idx_modelname_trainratio_trainwindow_step_daysplit/`)
 - `/src`: contains code for pipelines, data processing
     - `run_models.py`: running models (called by run_all_models.sh)
     - `run_models.jl`: running models (called by run_all_models.sh)
+    - `combination_analysis.py`: generate output analysis (called by generate_combination_analysis.sh)
+    - `generate_analysis.py`: generate predictions analysis (called by generate_input_analysis.sh) outputs html, pdf 
     - `src/src_python`
       - `src_python/data_utils.py`: code to process input data and config files
       - `src_python/res_utlis.py`: code to process and format results, generate visualizations
       - `src_python/models/`: python models
-      - `src_python/generate_analysis.py`: generate predictions analysis (called by generate_input_analysis.sh) outputs html, pdf 
-      <!-- - `src_python/combination_analysis.py`: generate output analysis (called by generate_combination_analysis.sh) -->
     - `src/src_julia`
       - `src_julia/data_utils.jl`: code to process input data and config files
       - `src_julia/res_utlis.jl`: code to process and format results, generate visualizations
@@ -146,9 +147,6 @@ models:
 output_path: ./results/  # Directory to save the final trained model
 ```
 
-The test predictions for the example are stored in: `./results/filename_trainratio_trainwindow_step_daysplit/results/`
-The test coefficients for the example are stored in: `./results/filename_trainratio_trainwindow_step_daysplit/coefs/`
-The test error calculations for the example are stored in: `./results/filename_trainratio_trainwindow_step_daysplit/errors/`
 
 __step__ = {-1, n} : le pas d'avancé entre 2 réentrainement (et durée de prévision avec les mêmes coefficients), sans réentrainement. 
 - step: -1: les coéfficients de pondérations sont statiques; i.e. toutes prévisions sont faites avec les mêmes coéfficients
@@ -170,6 +168,37 @@ Call the following to obtain a pdf with multiple graphs and html with errors and
 ```
  ./generate_analysis.sh IN_FILE OUT_DIR TARGET RATIO
 ```
+
+## Output Format
+
+All the output subdirectories will be stored in the folder specified in the config file, in a subfile of the following name: `filename_trainratio_trainwindow_step_daysplit`.
+The predictions and coefficients are stored in the following manner:
+- `in-sample predictions/`: in sample predictions (predictions done for smallest between the step and the prediction window)
+- `coefs/`: coefficients
+- `out-of-sample predictions/`: out-sample-predictions (predictions until the next step)
+- `last insample/`: last training window of in-sample predictions for dynamic estimation
+
+## Output Analysis
+Initial Analysis with a PDF plots and the possibility of specifying the percentage analysed.
+```
+./generate_analysis.sh "./results/3m_0.2_0_24_0" "results/generate_analysis/combined/" "BQ" 0.7
+```
+
+Analysis of multiple experiments:
+```
+python src/comb_analysis.py "results/window_testing/20m" -m -p "train_window"
+```
+-m: multiple tag
+-p: tag for the hyperparameter compared (None, train_window, step, adap, split_day, nb_models)
+-t: target
+-o: output
+
+or one experiment:
+```
+python src/comb_analysis.py "$RES_DIR" -o "results/3m_results_analysis" -t "BQ"
+```
+
+
 
 
 ## Potential Source of Error:

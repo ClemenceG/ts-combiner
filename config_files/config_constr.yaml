@@ -1,0 +1,101 @@
+name: 20m
+
+data:
+  train_file: ./data/original/20m.csv
+  # train_file: ./data/original/20m/20m_train.csv
+  # test_file: ./data/original/20m/20m_test.csv
+
+adap_update: 1
+run: True
+
+train_ratio: .2
+train_window: 168
+
+target: BQ
+
+# drop_columns: ["M1", "M11"]
+
+step: 0
+
+split_day: -1
+
+
+julia_models:
+# - GLM with Gaussian Link:
+#     name: GLM with Gaussian Link
+#     params:
+#       fit_intercept: True
+# - GLM with Gaussian Link Intercept:
+#     name: GLM with Gaussian Link
+#     params:
+#       fit_intercept: False
+
+- Constrained Min SE (pos equal):
+    name: Constrained Min SE (pos equal)
+    params:
+      fit_intercept: True
+- Constrained Min SE (pos equal) Intercept:
+    name: Constrained Min SE (pos equal)
+    params:
+      fit_intercept: False
+- Constrained Min SE (pos):
+    name: Constrained Min SE (pos)
+    params:
+      fit_intercept: True
+- Constrained Min SE (pos) Intercept:
+    name: Constrained Min SE (pos)
+    params:
+      fit_intercept: False
+
+python_models:
+
+### Pas de "." dans les noms de modèles, si c'est un dictionaire, il faut 
+# - PCA + Regression
+
+# - Uniform Weights
+# - Inverse MSE 
+# - Min Variance Correlated
+# - Min Variance Uncorrelated
+# - Outperformance
+# - Ridge Regression  # Hyperparamètres obtenus par validation croisée, si tuning sinon valeur par défauts
+
+# - Ridge Regression (05 lambda, Intercept):  # Nom pour référencer le modèle
+#     name: Ridge Regression  # Méthode d'estimation 
+#     params:
+#       fit_intercept: False
+#       lambda_: 0.5
+#       scale: True
+# - Ridge Regression (07 lambda, Intercept):
+#     name: Ridge Regression
+#     params:
+#       fit_intercept: False
+#       lambda_: 0.7
+#       scale: True
+# - Ridge Regression (1 lambda, Intercept):
+#     name: Ridge Regression
+#     params:
+#       fit_intercept: False
+#       lambda_: 1
+#       scale: True
+# - Ridge Regression (075 lambda, Intercept):
+#     name: Ridge Regression
+#     params:
+#       fit_intercept: False
+#       lambda_: 0.75
+#       scale: True
+# - PCA + Regression (4, OLS, Intercept):
+#     name: PCA + Regression
+#     params:
+#       n_components: 10
+#       fit_intercept: False
+# - PCA + Regression (10, OLS, Intercept):
+#     name: PCA + Regression
+#     params:
+#       n_components: 6
+#       fit_intercept: False
+
+
+
+output_path: ./results/static_run/
+  # Directory to save the final trained model
+# output_path: ./results/ # ../../models/final/ # Directory to save the final trained model

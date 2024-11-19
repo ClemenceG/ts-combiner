@@ -1,7 +1,7 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
-from res_utils import convert_model_names, get_nb_splits
+from .prediction_parsing import get_nb_splits
 import os
 
 
@@ -105,109 +105,14 @@ def format_coefs(coef_dict, drop_cols=[], split_day=False):
     return coefs, coefs.date.unique()
 
 
-def plot_one_experiment(coefs, path=None):
-    plt.figure(figsize =(30, 10))
-    plt.plot(coefs.drop('intercept', axis=1))
-    # plt.plot(static_concat)
-    plt.xticks(rotation=45)
-    plt.ylim(-0, 0.9)
-    plt.tight_layout()
-
-    if path: plt.savefig(f'{path}_plot_coef.png')
-    plt.show()
-
-
-def plot_coefs_vs_time_combined(coefs, exp_name, base_models, start_idx=0, end_idx=-1, figsize=(25, 30), drop_cols=[], outpath=None):
-
-    
-    # subplot_labels = [k for k in coef_dict.keys()]
-    subplot_labels = list(coefs.index.unique())
-
-
-    # rm = ['GLM with Gaussian Link', 'GLM with Gaussian Link Intercept', 'PCA + Regression_tuned', 'Ridge Regression_tuned']
-
-    for name in drop_cols:
-        if name in subplot_labels: 
-            print('Remvoing', name)
-            subplot_labels.remove(name)
-    subplot_labels = [convert_model_names(lab) for lab in subplot_labels]
-    print('Plotting ', subplot_labels, '...')
-
-    fig, axes = plt.subplots(len(subplot_labels), 1, figsize=figsize, constrained_layout=True)
 
 
 
-    for i in range(len(subplot_labels)):
-        axes[i].set_ylim(-.25, 1) 
-        # axes[i].set_ylim(-0.25, .3)
-        axes[i].set_title(subplot_labels[i])  
-        axes[i].grid(True)  
-
-    i = 0
-    for meta in subplot_labels:
-        if meta in drop_cols: continue
-        print(f'Plotting {meta}...')
-        if meta in ['Ridge Regression (075 lambda, Intercept)', 'Ridge Regression (07 lambda, Intercept)','Ridge Regression (05 lambda, Intercept)',
-'Ridge Regression (1 lambda, Intercept)',
-'Ridge Regression_tuned']:
-            axes[i].set_ylim(-200, 2000)
-        curr_coefs = coefs.loc[meta,:]
-        dates = coefs.loc[meta, 'date'][start_idx:end_idx]
-
-        # print(type(curr_coefs))
-        for col in base_models:
-            base_coefs = curr_coefs.loc[:, col]
-            if np.sum(base_coefs) == 0: continue
-
-            axes[i].plot(dates,base_coefs.values[start_idx:end_idx],  label=col)
-        i += 1
-
-    axes[-1].legend()
-    axes[-1].set_xlabel('Time')
-    axes[0].set_ylabel('Value')  
-    # fig.suptitle(f'Model Coefficients vs. Time for {exp_name} Data')
-    idx = 0
-    if outpath is not None:
-        while os.path.exists(f'{outpath}/coefs_{exp_name}_{idx}.png'): idx += 1
-        plt.savefig(f'{outpath}/coefs_{exp_name}_{idx}.png')
-    plt.show()
-
-def plot_coefs_vs_time_each(coefs, exp_name, base_models, start_idx=0, end_idx=-1, drop_cols=[], figsize=(25, 5), outpath=None):
-
-
-    subplot_labels = list(coefs.index.unique())
-    # rm = ['simple_avg', 'lin_constrained_highsintercept', 'backslash', 'backslashintercept', 'backlashintercept', 'glmintercept', 'glm']
-
-    for name in drop_cols:
-        if name in subplot_labels: 
-            print('Remvoing', name)
-            subplot_labels.remove(name)
-    subplot_labels = [convert_model_names(lab) for lab in subplot_labels]
-
-    # fig, axes = plt.subplots(len(subplot_labels), 1, figsize=figsize, constrained_layout=True)
-    for meta in subplot_labels:
-        if meta in drop_cols: continue
-
-        plt.figure(figsize=figsize)
-        max_val, min_val = 0, 0
-        curr_coefs = coefs.loc[meta, :]
-        dates = curr_coefs.date[start_idx:end_idx]
-        for base in base_models:          
-            base_coefs = curr_coefs.loc[:, base].values[start_idx:end_idx]  
-            plt.plot(dates, base_coefs, label=convert_model_names(base))
-
-            if base != 'Intercept':
-                max_val = max(max_val,base_coefs.max())
-                min_val = min(min_val, base_coefs.min())
-            # plt.set_title(f'{convert_model_names(meta)} {base}')
-        
-        plt.ylim(min_val -.25, max_val + .25) 
-        plt.title(f'{convert_model_names(meta)} {base}')  
-        plt.grid(True)  
-        plt.legend()
-        plt.xlabel('Time')
-        plt.ylabel('Value')  
-        if outpath is not None:
-            while os.path.exists(f'{outpath}/coefs_{exp_name}_{meta}_{base}.png'): idx += 1
-            plt.savefig(f'{outpath}/coefs_{exp_name}_{meta}_{base}.png')
-        plt.show()
+def average_coefs(coef_dict, step):
+    coef_avg = {}
+    for ens_model, df in coef_dict.items():
+        coef_avg[ens_model] = df.mean(axis = 0)
+    coef_avg = pd.DataFrame.from_dict(coef_avg)
+    print(coef_avg)
+    coef_avg.to_csv('coef_avg.csv')
+    return coef_avg

@@ -1,0 +1,45 @@
+name: 3m
+
+data:
+  train_file: ./data/original/3m.csv
+  # train_file: ./data/original/20m/20m_train.csv
+  # test_file: ./data/original/20m/20m_test.csv
+
+target: BQ
+
+run: True
+train_ratio: .2
+
+
+runs:
+- 1:
+  adap_update: 1
+  train_window: 168
+  # drop_columns: ["M1", "M11"]
+  step: 0
+  split_day: -1
+- 2:
+  adap_update: 1
+  train_window: 168
+  # drop_columns: ["M1", "M11"]
+  step: 200
+  split_day: -1
+
+julia_models:
+- GLM with Gaussian Link:
+    name: GLM with Gaussian Link
+    params:
+      fit_intercept: True
+- GLM with Gaussian Link Intercept:
+    name: GLM with Gaussian Link
+    params:
+      fit_intercept: False
+
+python_models:
+- PCA + Regression
+
+- Uniform Weights
+
+output_path: ./results/testing_multirun
+  # Directory to save the final trained model
+# output_path: ./results/ # ../../models/final/ # Directory to save the final trained model

@@ -1,8 +1,8 @@
 import sys
 # from src.src_python.res_utils import apply_and_summarize_metrics, summarize_df, summarize_metrics, apply_metrics_to_df, display_summary, convert_metric_names, read_results, read_coefs, get_nb_splits, convert_model_names
-from res_utils import apply_and_summarize_metrics, display_summary, apply_metrics_to_df, summarize_metrics
-
-from res_utils import read_results, get_nb_splits
+from .visualizations import display_summary
+from .metrics import apply_and_summarize_metrics, apply_metrics_to_df, summarize_metrics
+from .prediction_parsing import for_multiple_experiments, get_nb_splits
 import os
 import pandas as pd
 
@@ -41,7 +41,7 @@ if __name__  == "__main__":
     nb_splits = get_nb_splits(res_path)
     print(res_path.split('/')[-1].split('_')[0])
 
-    res = read_results(res_path)
+    res = for_multiple_experiments(res_path)
     print(res.head())
     print("Nan values in dataset: ", res.isna().sum())
     print("Nan Values in dataset: ", res.isna().sum(axis=1))

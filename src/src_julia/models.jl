@@ -10,16 +10,20 @@ export predict, get_model
 const models = Dict(
     "GLM with Gaussian Link" => (X, y; fit_intercept=true) -> glm(X, y; fit_intercept=fit_intercept),
     "Minimum Norm Solution" =>  (X, y; fit_intercept=true) -> qr_decomposition(X, y; fit_intercept=fit_intercept),
-    "Constrained Min SE (pos, equal)" =>  (X, y; fit_intercept=true) -> se_sum_positive(X, y; time_limit_sec=60.0, lambda=1.0),
-    "Constrained Min SE (pos)" =>  (X, y; fit_intercept=true) -> se_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0),
+    "Constrained Min SE (pos equal)" =>  (X, y; fit_intercept=true, time_limit_sec=60.0) -> se_sum_positive(X, y; time_limit_sec=time_limit_sec, lambda=1.0),
+    "Constrained Min SE (pos)" =>  (X, y; fit_intercept=true, time_limit_sec=10.0) -> se_positive(X, y; fit_intercept=true, time_limit_sec=time_limit_sec, lambda=1.0),
 )
 
-function glm(X, y; fit_intercept=true, lambda=1.0)
+function glm(X::Array, y::Array; fit_intercept=true::Bool, lambda=1.0::Float64)
     if !fit_intercept
         X = [X ones(size(X, 1))]
     end
-    w = get_weighting(lambda, size(X, 1))
-    coef_ = coef(lm(X, y; wts=w))
+    if lambda == 1.0
+        coef_ = coef(lm(X, y))
+    else
+        w = get_weighting(lambda, size(X, 1))
+        coef_ = coef(lm(X, y; wts=w))
+    end
     
     if fit_intercept
         push!(coef_, 0)
@@ -27,13 +31,16 @@ function glm(X, y; fit_intercept=true, lambda=1.0)
     return coef_
 end
 
-function qr_decomposition(X, y; fit_intercept=true, lambda=1.0)
+function qr_decomposition(X::Array, y::Array; fit_intercept=true::Bool, lambda=1.0::Float64)
     if !fit_intercept
         X = [X ones(size(X, 1))]
     end
-    w = get_weighting(lambda, size(X, 1))
-
-    coef_ = qr(w .* X, Val{true}()) \ (w .*y)
+    if lambda == 1.0
+        coef_ = qr(X, Val{true}()) \ y
+    else
+        w = get_weighting(lambda, size(X, 1))
+        coef_ = qr(w .* X, Val{true}()) \ (w .* y)
+    end
     # coef_ = qr(X, Val{true}()) \ y
     if fit_intercept
         push!(coef_, 0)
@@ -41,9 +48,9 @@ function qr_decomposition(X, y; fit_intercept=true, lambda=1.0)
     return coef_
 end
 
-function se_sum_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0)
-    
-    w = get_weighting(lambda, size(X, 1))
+function se_sum_positive(X::Array, y::Array; fit_intercept=true::Bool, time_limit_sec=10.0::Float64, lambda=1.0::Float64)
+
+    # w = lambda == 1.0 ? w : get_weighting(lambda, size(X, 1))
     X = hcat(X, ones(size(X, 1)))
 
 
@@ -71,11 +78,11 @@ function se_sum_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1
     return coef_
 end
 
-function se_positive(X, y; fit_intercept=true, time_limit_sec=60.0, lambda=1.0)
+function se_positive(X::Array, y::Array; fit_intercept=true::Bool, time_limit_sec=10.0::Float64, lambda=1.0::Float64)
 
     X = hcat(X, ones(size(X, 1)))
 
-    w = get_weighting(lambda, size(X, 1))
+    # w = lambda == 1.0 ? w : get_weighting(lambda, size(X, 1))
 
     model = Model(HiGHS.Optimizer)
     set_time_limit_sec(model, time_limit_sec)

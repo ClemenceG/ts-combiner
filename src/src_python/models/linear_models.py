@@ -182,9 +182,7 @@ class RidgeNormalEquation(BaseEstimator):
 
         self.coef_ = np.dot(cov_inv, np.dot(X.T, y))
         if self.scale:
-            print(self.scaler.med, ' ', self.scaler.IQR, ' ', (self.scaler.med / self.scaler.IQR))
             self.coef_[-1] = self.coef_[-1] - (self.scaler.med / self.scaler.IQR)  @ self.coef_[:-1]
-            print(self.scaler.IQR)
             self.coef_[:-1] = self.coef_[:-1] / self.scaler.IQR
             self.coef_[:-1] = np.nan_to_num(self.coef_[:-1])
 
