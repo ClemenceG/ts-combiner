@@ -220,17 +220,28 @@ def plot_coefs_vs_time(coef_dict, exp_name, start_idx=0, end_idx=-1, figsize=(25
 
 
 ## Coefficients
-def plot_one_experiment_coefs(coefs, path=None):
+def plot_one_experiment_coefs(coefs, path=None, intercept=False):
     plt.figure(figsize =(30, 10))
-    plt.plot(coefs.drop('intercept', axis=1))
-    # plt.plot(static_concat)
-    plt.xticks(rotation=45)
-    plt.ylim(-0, 0.9)
-    plt.tight_layout()
+    if intercept:
+        plt.plot(coefs)
+        plt.title('Model Coefficients Intercepts')
+        if path: path = os.path.join(path, 'plot_coef_intercept.png')
 
-    if path: plt.savefig(os.path.join(path,'plot_coef.png'))
+    else:
+        plt.plot(coefs.drop('intercept', axis=1))
+        plt.title('Model Coefficients without Intercepts')
+        if path: path = os.path.join(path, 'plot_coef_no_intercept.png')
+
+
+    plt.xticks(rotation=45)
+    plt.ylim(-0.5, 0.9)
+    plt.tight_layout()
+    # plt.title('Model Coefficients without Intercepts')
+
+    if path: plt.savefig(path)
     else: plt.show()
     plt.close()
+
 
 
 

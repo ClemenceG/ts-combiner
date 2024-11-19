@@ -174,8 +174,12 @@ def process_static_coefs(coef_dict, base_models, ens_models, out_dir):
 # ['0_' + ens_models[0] + '.csv']
     coefs, dates = format_coefs(coef_dict, split_day=True)
     static_concat = coefs[coefs.date == dates[0]]
+    # print(static_concat.)
+    static_concat.drop('date', axis=1, inplace=True)
     plot_one_experiment_coefs(static_concat, path=out_dir)
-    plot_coefs_vs_time_combined(coefs, '3_months', base_models, -60, -1,outpath=out_dir)
+    plot_one_experiment_coefs(static_concat, path=out_dir, intercept=True)
+    
+    # plot_coefs_vs_time_combined(coefs, '3_months', base_models, -60, -1,outpath=out_dir)
     pass
 
 
