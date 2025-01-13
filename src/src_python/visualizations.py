@@ -135,7 +135,7 @@ color_list = [
     "turquoise", "violet", "wheat", "white", "whitesmoke",
     "yellow", "yellowgreen"
 ]
-def plot_last_day(predictions, target, base_models,out_dir=None):
+def plot_last_day(predictions, target, base_models, ylabel='BQ', out_dir=None):
     plt.figure(figsize=(20, 10))
     for model in predictions.columns:
         if model == target:
@@ -145,12 +145,39 @@ def plot_last_day(predictions, target, base_models,out_dir=None):
         else:
             plt.plot(predictions[model][-24:], label=model, linestyle='--')
     plt.legend()
-    plt.title('Predictions for Last 24 Hours')
+    plt.title(f'{ylabel} for Last 24 Hours')
+    plt.xlabel('Time (hours)')
+    plt.ylabel(ylabel)
+    plt.grid()
     if out_dir:
         plt.savefig(f'{out_dir}/last_day_predictions.png')
     else:
         plt.show()
     plt.close()
+
+    
+def plot_violin_ranks(mae_list, base, out_dir=None):
+    ranks_df = mae_list.T.rank(axis=1, method='min', ascending=True)
+    ranks_df.columns = [convert_model_names(name) for name in ranks_df.columns]
+
+    # Reshape the DataFrame for plotting
+    ranks_melted = ranks_df.melt(var_name='Model', value_name='Rank')
+    ranks_melted.Rank = ranks_melted.Rank.astype(int)
+    
+    # Plot the violin plot
+    plt.figure(figsize=(20, 8))
+    sns.violinplot(x='Model', y='Rank', data=ranks_melted, density_norm='width', inner='quartile')
+    # Customize the plot
+    # plt.title('Frequency of Model Rankings Over all Validation Periods')
+    plt.xlabel('Model')
+    plt.ylabel('Rank per Day (1 = Best)')
+    plt.xticks(rotation=45)
+    plt.grid()
+
+    plt.tight_layout()
+    if out_dir:    plt.savefig(f'{out_dir}{base}_ranks.png')
+    plt.show()
+
 
 def vplot_metric(df, metric_name, model_list, path=None):
     col_names = [col+'_'+metric_name for col in model_list] 
@@ -220,32 +247,42 @@ def plot_coefs_vs_time(coef_dict, exp_name, start_idx=0, end_idx=-1, figsize=(25
 
 
 ## Coefficients
-def plot_one_experiment_coefs(coefs, path=None, intercept=False):
+def plot_one_experiment_coefs(coefs, path=None, intercept=False, legend=True):
     plt.figure(figsize =(30, 10))
+    cols = coefs.columns
+    if 'date' in cols:
+        coefs = coefs.drop('date', axis=1)
+        
     if intercept:
         plt.plot(coefs)
         plt.title('Model Coefficients Intercepts')
         if path: path = os.path.join(path, 'plot_coef_intercept.png')
 
     else:
+        cols = cols.drop('intercept')
+        
         plt.plot(coefs.drop('intercept', axis=1))
         plt.title('Model Coefficients without Intercepts')
         if path: path = os.path.join(path, 'plot_coef_no_intercept.png')
-
-
     plt.xticks(rotation=45)
     plt.ylim(-0.5, 0.9)
     plt.tight_layout()
+    cols = [convert_model_names(col) for col in cols if col != 'date']
+    if legend: 
+        plt.legend(cols)
     # plt.title('Model Coefficients without Intercepts')
 
-    if path: plt.savefig(path)
+    if path:
+        print('Saving to ', path)
+        plt.savefig(path)
     else: plt.show()
     plt.close()
 
 
 
-
-def plot_coefs_vs_time_combined(coefs, exp_name, base_models, start_idx=0, end_idx=-1, figsize=(25, 30), drop_cols=[], outpath=None):
+def plot_coefs_vs_time_combined(coefs, exp_name, base_models, start_idx=0, end_idx=-1, figsize=(25, 30), drop_cols=[], 
+                                legend=True,
+                                outpath=None):
 
     
     # subplot_labels = [k for k in coef_dict.keys()]
@@ -287,14 +324,16 @@ def plot_coefs_vs_time_combined(coefs, exp_name, base_models, start_idx=0, end_i
             base_coefs = curr_coefs.loc[:, col]
             if np.sum(base_coefs) == 0: continue
 
-            axes[i].plot(dates,base_coefs.values[start_idx:end_idx],  label=col)
+            axes[i].plot(dates,base_coefs.values[start_idx:end_idx],  label=convert_model_names(col))
         i += 1
+        
 
     axes[-1].legend()
     axes[-1].set_xlabel('Time')
     axes[0].set_ylabel('Value')  
     # fig.suptitle(f'Model Coefficients vs. Time for {exp_name} Data')
     idx = 0
+    
     if outpath is not None:
         while os.path.exists(f'{outpath}/coefs_{exp_name}_{idx}.png'): 
             idx += 1

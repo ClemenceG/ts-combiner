@@ -215,10 +215,10 @@ def for_one_experiment(folder_path, verbose=False) -> pd.DataFrame:
 def for_input(config, data_file=''):
 
     drop_cols = config['drop_columns'].append('Unnamed: 6') if 'drop_columns' in config.keys() else ['Unnamed: 6']
-    train_file = config['data']['train_file'] 
+    train_file = config.get('data', None).get('train_file', None) if data_file == '' else data_file
 
 
-    if 'test_file' in config['data'].keys() and (data_file == '' or data_file == None):
+    if (data_file == '' or data_file == None) and 'test_file' in config.get('data', None).keys():
         train_df = _from_raw_csv(train_file, drop_cols=drop_cols, target=config['target']) 
         test_df = _from_raw_csv(config['data']['test_file'], drop_cols=drop_cols, target=config['target'])
         # print(f'Concatenating {train_df.head()} and {test_df.head()}')

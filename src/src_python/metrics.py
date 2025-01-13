@@ -170,9 +170,12 @@ def summarize_metrics(df, model_columns, step=0, metrics = ['error', 'abs_error'
                     elif metric_name.endswith(error_suffix):
                         # quantiles = curr_df[metric_col].quantile([0.25, 0.5, 0.75]).to_dict()
                         # summary[col].update({f'{metric_name}_quantile_{k}': v for k, v in quantiles.items()})
-                        
                         mean = curr_df[metric_col].mean()
                         std = curr_df[metric_col].std()
+                        up = curr_df[metric_col].max()
+                        low = curr_df[metric_col].min()
+                        
+                        assert std**2 <= (up - mean) * (mean - low)
 
 
                         summary[col][metric_name + '_mean'] = round(mean, 2)

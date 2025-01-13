@@ -90,7 +90,7 @@ function summarize_metrics(df::DataFrame, model_columns::Vector; metrics::Vector
                     end
 
                     frequency = sum(df[!, metric_col_name])
-                    col_summary[Symbol("$(metric)_frequency")][idx] = frequency / N
+                    col_summary[Symbol("$(metric)_frequency")][idx] = 100*frequency / N
 
                 elseif endswith(String(metric), "error")
                     # quantiles = quantile(df[!, metric_col_name], [0.25, 0.5, 0.75])

@@ -21,11 +21,11 @@ split_day: -1
 
 
 julia_models:
-- GLM with Gaussian Link:
+- OLS:
     name: GLM with Gaussian Link
     params:
       fit_intercept: True
-- GLM with Gaussian Link Intercept:
+- OLS (Intercept):
     name: GLM with Gaussian Link
     params:
       fit_intercept: False

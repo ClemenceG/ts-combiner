@@ -35,6 +35,9 @@ def load_coefs_multiple_exp(folder_names:list, dir:str, base_models:list) -> dic
         except:
             print('No coefs folder found', folder_path)
             continue
+        if not os.path.exists(curr_path):
+            print('No coefs folder found', folder_path)
+            continue
         coef_dict[name] = load_coefs_one_exp(curr_path, base_models)
     return coef_dict
 
@@ -50,6 +53,7 @@ def load_coefs_one_exp(folder_path:str, base_models:list) -> dict:
             dictionary: Keys: Names of Ensemble Models, Values: DataFrame with coefficients
     """
     coef_dict = {}
+    
     for coef_file in os.listdir(folder_path):
         if not coef_file.endswith('.csv'): continue
 
@@ -61,6 +65,7 @@ def load_coefs_one_exp(folder_path:str, base_models:list) -> dict:
         if model not in coef_dict.keys():
             coef_dict[model] = []
             # print('Model:', model)  
+        coef_path = os.path.join(folder_path, coef_file)
         
         df = pd.read_csv(os.path.join(folder_path,coef_file))
 
@@ -76,8 +81,8 @@ def load_coefs_one_exp(folder_path:str, base_models:list) -> dict:
             df.columns = base_models    
         except:
             pass
-
         coef_dict[model].append(df)
+
     coef_dict = {k: pd.concat(v, axis=0) for k,v in coef_dict.items()}
 
     return coef_dict
