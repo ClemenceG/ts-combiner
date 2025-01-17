@@ -70,7 +70,7 @@ done
 
 JULIA_TRAINING_SCRIPT="src/run_models.jl"
 if [ -f "$JULIA_TRAINING_SCRIPT" ]; then
-    echo ""
+    echo "Running Julia Models"
 else
     echo "Training script not found at: $JULIA_TRAINING_SCRIPT"
     exit 1
@@ -81,7 +81,7 @@ julia "$JULIA_TRAINING_SCRIPT" "$CONFIG_FILE" -f "$DATA_FILE" -r "$TRAIN_RATIO" 
 # Path to training.py script
 PYTHON_TRAINING_SCRIPT="src/run_models.py"
 if [ -f "$PYTHON_TRAINING_SCRIPT" ]; then
-    echo ""
+    echo "Running Python Script"
 else
     echo "Training script not found at: $PYTHON_TRAINING_SCRIPT"
     exit 1

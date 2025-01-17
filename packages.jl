@@ -17,5 +17,7 @@ dependencies = [
     "StatsModels",
     # "Distributions",
 ]
-
+# println("HEYY")
 Pkg.add(dependencies)
+
+# ,

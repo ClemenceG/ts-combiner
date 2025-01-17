@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import os
 from matplotlib.backends.backend_pdf import PdfPages
+import time
 
 
 def add_dates(df):
@@ -56,7 +57,6 @@ def generate_pairplot(df, path=None, pdf=None, target='BQ'):
     plt.close()
     return pp
 
-import time
 def generate_pairplot_error(df, path=None, pdf=None):
     # st = time.process_time()
     # print(f"Time: {st}")

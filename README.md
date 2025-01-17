@@ -1,5 +1,15 @@
 # Project README
 
+## Installation
+Run the following commands:
+```
+  pip3 install -r requirements.txt
+  julia packages.jl
+  chmod +x run_all_models.sh run_all_exps.sh generate_analysis.sh
+```
+Replace "julia" by the local command name for julia (e.g. "julia101") in the above line and on line 78 of the file `run_all_models.sh`.
+Ran with julia 1.11.2 and python 3.9.10.
+
 ## Repo Content
 - `run_all_models.sh` : Shell script to run both julia and python code with specified configuration files and parameters
 - `run_all_exps.sh` : Bash file with template command line calls
